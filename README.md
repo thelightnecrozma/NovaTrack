@@ -1,14 +1,14 @@
-# CWCTrack
+# NovaTrack
 
-CWCTrack is a modification of the popular game PolyTrack by Kodub. This mod is not officially endorsed by Kodub.
+NovaTrack (by The Light) is a modification of PolyTrack (by [Kodub](https://www.kodub.com/)), based on [CWCTrack](https://github.com/cwcinc/cwctrack) by [cwcinc](https://cwcinc.dev/). This mod is not officially endorsed by Kodub.
 
-CWCTrack aims to provide many quality-of-life features that have been requested by the community in **#game-suggestions** and **#mod-suggestions** over the years. This is a compilation of my work bringing those requests to life.
+NovaTrack builds on CWCTrack's quality-of-life features requested by the community in **#game-suggestions** and **#mod-suggestions**. Full credit goes to **Kodub** for creating PolyTrack and to **cwcinc** for creating CWCTrack and the original mod features.
 
 ## Releases
 
-The latest version can always be found online at https://cwctrack.cwcinc.dev/.
+The latest web version can be found at https://thelightnecrozma.github.io/NovaTrack/.
 
-For app downloads and installation instructions, read the [latest release](https://github.com/cwcinc/cwctrack/releases/latest).
+For app downloads and installation instructions, read the [latest release](https://github.com/thelightnecrozma/NovaTrack/releases/latest).
 
 ## Features
 
@@ -20,7 +20,7 @@ For app downloads and installation instructions, read the [latest release](https
   - Shown in editor to help builders create track thumbnail art
 
 - Bookmarklet to export all tracks
-  - Can be used to move all tracks from PolyTrack to CWCTrack or other versions
+  - Can be used to move all tracks from PolyTrack to NovaTrack or other versions
   - Found at bottom of settings
   - Drag to bookmarks bar and click while on https://app-polytrack.kodub.com/0.6.1/
   - After tracks are copied, paste them in the import box of any PolyTrack version
@@ -62,7 +62,7 @@ For app downloads and installation instructions, read the [latest release](https
 - Car trail shown with accurate hitbox representation after testing in editor
   - Decrease space between hitbox samples with the "Car Trail Spacing" setting
 
-- CWCTrack exclusive track code format that reduces code size by ~50%
+- Compressed track code format that reduces code size by ~50% (compatible with CWCTrack)
 
 - Track setting to modify the creation date
 

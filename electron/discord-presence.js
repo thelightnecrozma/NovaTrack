@@ -15,9 +15,9 @@ async function start() {
   client.on('ready', () => {
     connected = true;
     setActivity({
-      details: 'Playing CWCTrack',
+      details: 'Playing NovaTrack',
       largeImageKey: 'og-preview',
-      largeImageText: 'CWCTrack',
+      largeImageText: 'NovaTrack',
     });
   });
 

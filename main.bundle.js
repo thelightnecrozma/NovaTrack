@@ -621,7 +621,7 @@ var GLOBAL_LEADERBOARD_API = null;
                         const exportCwc = document.createElement("button");
                         exportCwc.className = "button",
                         exportCwc.innerHTML = '<img class="button-icon" src="images/windowed.svg"> ',
-                        exportCwc.append(document.createTextNode(r.get("Compress (cwctrack)"))),
+                        exportCwc.append(document.createTextNode(r.get("Compress (NovaTrack)"))),
                         exportCwc.addEventListener("click", ( () => {
                             a.playUIClick();
                             const newString = getCwcExportString();
@@ -29240,7 +29240,7 @@ var GLOBAL_LEADERBOARD_API = null;
         ,
         8903: (e, t, __webpack_require__) => {
             "use strict";
-            e.exports = __webpack_require__.p + "mods/cwctracklogo.svg"
+            e.exports = __webpack_require__.p + "mods/novatracklogo.svg"
         }
         ,
         8928: (e, t, __webpack_require__) => {
@@ -52465,11 +52465,17 @@ var GLOBAL_LEADERBOARD_API = null;
         ,
         Kc = function(e) {
             C.get(this, Mc, "f").innerHTML = "";
-            
+
+            const novaTrackAttribution = document.createElement("a");
+            novaTrackAttribution.href = "https://github.com/thelightnecrozma/NovaTrack",
+            novaTrackAttribution.target = "_blank",
+            novaTrackAttribution.textContent = e.get("NovaTrack") + " " + MOD_VERSION + " by The Light",
+            C.get(this, Mc, "f").appendChild(novaTrackAttribution);
+
             const cwcincAttribution = document.createElement("a");
             cwcincAttribution.href = "https://cwcinc.dev/",
             cwcincAttribution.target = "_blank",
-            cwcincAttribution.textContent = "© 2026 cwcinc - " + e.get("cwctrack") + " " + MOD_VERSION,
+            cwcincAttribution.textContent = "Based on CWCTrack by cwcinc",
             C.get(this, Mc, "f").appendChild(cwcincAttribution);
 
             const t = document.createElement("a");
@@ -52589,7 +52595,7 @@ var GLOBAL_LEADERBOARD_API = null;
                     C.get(this, Ec, "f").classList.remove("hidden");
                 }
                 ))),
-                C.get(this, Ec, "f").data = "mods/cwctracklogo.svg",
+                C.get(this, Ec, "f").data = "mods/novatracklogo.svg",
                 C.get(this, kc, "f").appendChild(C.get(this, Ec, "f")),
                 _o() || Ro() ? (C.set(this, modWarningText, document.createElement("div"), "f"),
                 C.get(this, modWarningText, "f").className = "warning-message",

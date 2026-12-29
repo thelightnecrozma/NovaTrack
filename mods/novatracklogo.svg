@@ -4,11 +4,11 @@
 <svg
    width="1000"
    height="200"
-   viewBox="0 0 264.58333 52.916666"
+   viewBox="-16 0 282.58333 52.916666"
    version="1.1"
    id="svg5"
    inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
-   sodipodi:docname="cwctracklogo.svg"
+   sodipodi:docname="novatracklogo.svg"
    xml:space="preserve"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -58,7 +58,7 @@
      inkscape:label="Layer 1"
      inkscape:groupmode="layer"
      id="layer1"><g
-       aria-label="PolyTrack"
+       aria-label="NovaTrack"
        id="text382"
        style="font-size:59.2131px;font-family:Impact;-inkscape-font-specification:Impact;fill:#28346a;stroke:#212b58;stroke-width:1.32292"><g
          id="g5117"><g
@@ -112,18 +112,11 @@
                width="24.072357"
                id="rect827-6-8"
                style="opacity:1;fill:#b3c1ff;fill-opacity:1;stroke:none;stroke-width:10;stroke-linecap:square;stroke-linejoin:bevel;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke fill markers" /></g><path
+             id="path-nova"
+             aria-label="Nova"
+             style="font-family:'FORCED SQUARE';-inkscape-font-specification:'FORCED SQUARE';fill:#b3c1ff;fill-opacity:1;fill-rule:evenodd;stroke:#112052;stroke-width:1.40413;stroke-dasharray:none;stroke-opacity:1"
+             d="M 15.97967,3.89398 L 16.70990,38.72517 L 10.59994,38.72517 L -8.48822,14.78472 L -7.98630,38.72517 L -14.09627,38.72517 L -14.82650,3.89398 L -8.71654,3.89398 L 10.37061,27.78645 L 9.86970,3.89398 Z M 47.44742,10.99455 L 48.02879,38.72517 L 23.11895,38.72517 L 22.53758,10.99455 Z M 41.26766,17.85524 L 29.04774,17.85524 L 29.34144,31.86448 L 41.56136,31.86448 Z M 78.12142,14.88068 L 69.39229,38.72517 L 63.06870,38.72517 L 53.46795,14.88068 L 53.38144,10.75467 L 58.89323,10.75467 L 66.11780,29.27373 L 72.43769,10.75467 L 78.03492,10.75467 Z M 107.13603,10.94657 L 107.71741,38.67720 L 82.80756,38.67720 L 82.45753,21.98125 L 101.04378,21.98125 L 100.94923,17.47143 L 82.36299,17.47143 L 82.22619,10.94657 Z M 101.26305,32.44020 L 101.16247,27.64252 L 88.94255,27.64252 L 89.04313,32.44020 Z" /><path
              id="path4993"
              style="font-family:'FORCED SQUARE';-inkscape-font-specification:'FORCED SQUARE';fill:#b3c1ff;fill-opacity:1;stroke:#112052;stroke-width:1.40413;stroke-dasharray:none;stroke-opacity:1"
              d="m 231.16884,2.0294248 0.76921,36.6957412 h 6.10871 l -0.21614,-10.323001 h 3.73655 l 9.34969,10.323001 h 5.69358 l -0.0725,-3.463475 -9.41323,-10.522359 8.97783,-10.256161 -0.0725,-3.462894 h -5.45652 l -9.15458,10.32242 H 237.6824 L 237.27808,2.0294248 Z m -117.98525,1.864551 0.14963,7.1263062 h 12.21741 l 0.5809,27.70489 h 6.34577 l -0.58039,-27.70489 h 12.2174 l -0.14912,-7.1263062 z m 30.93072,7.1263062 0.5804,27.70489 h 6.34628 L 150.60417,17.87981 h 6.76089 l 0.1441,6.859528 h 6.34575 l -0.28717,-13.719056 z m 56.10064,-0.266778 0.58451,27.904829 h 24.90995 l -0.14951,-7.125726 h -18.56369 l -0.28728,-13.719636 h 18.56369 l -0.14823,-7.059467 z m -31.07355,0.199939 0.13675,6.526489 h 18.56368 l 0.0948,4.528846 h -18.56367 l 0.34877,16.649555 h 24.90943 l -0.58034,-27.70489 z m 6.69646,16.716387 h 12.2174 l 0.10032,4.795045 h -12.21744 z"
-             sodipodi:nodetypes="ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" /></g></g></g></g><g
-     inkscape:groupmode="layer"
-     id="layer4"
-     inkscape:label="text"
-     style="font-size:59.2131px;font-family:Impact;-inkscape-font-specification:Impact;display:inline;fill:#28346a;stroke:#212b58;stroke-width:1.32292"
-     transform="matrix(0.99968831,0,-0.01971873,1.1266303,-49.849259,3.3610481)"><path
-       d="M 64.956914,6.8101386 V 25.349316 h 24.639929 v 6.100752 H 58.61924 V 0.70938692 H 89.596843 V 6.8101386 Z M 127.38599,0.47246453 V 31.450068 h -4.38306 L 111.86758,20.314715 100.79145,31.450068 H 96.40839 V 0.47246453 h 6.33767 V 20.966252 l 9.12152,-9.358435 9.41766,9.358435 V 0.47246453 Z M 140.29831,6.8101386 V 25.349316 h 24.63993 v 6.100752 h -30.9776 V 0.70938692 h 30.9776 V 6.8101386 Z"
-       id="text1"
-       style="font-weight:500;font-size:59.2306px;font-family:'FORCED SQUARE';-inkscape-font-specification:'FORCED SQUARE, Medium';fill:#b3c1ff;stroke:#112052;stroke-width:1.32323"
-       inkscape:label="text1"
-       transform="matrix(1.0016963,0,-0.17541777,0.99830658,0,0)"
-       aria-label="CWC" /></g></svg>
+             sodipodi:nodetypes="ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" /></g></g></g></g></svg>

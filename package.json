@@ -1,10 +1,10 @@
 {
-  "name": "cwctrack",
+  "name": "novatrack",
   "version": "1.4.2",
   "main": "electron/main.js",
   "build": {
-    "appId": "com.cwcinc.cwctrack",
-    "productName": "CWCTrack",
+    "appId": "com.thelight.novatrack",
+    "productName": "NovaTrack",
     "files": [
       "package.json",
       "admin.bundle.js",
@@ -56,7 +56,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "CWCTrack",
+      "shortcutName": "NovaTrack",
       "runAfterFinish": true,
       "installerIcon": "build/icons/win/icon.ico",
       "uninstallerIcon": "build/icons/win/icon.ico",

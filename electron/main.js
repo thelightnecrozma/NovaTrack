@@ -15,6 +15,7 @@ app.on("web-contents-created", ((e, n) => {
         "https://www.kodub.com/privacy/polytrack",
         "https://www.kodub.com/discord/polytrack",
         "https://cwcinc.dev/",
+        "https://github.com/thelightnecrozma/NovaTrack",
         "https://www.youtube.com/watch?v=jTalhVYlpIY"
       ];
       if (allowed.includes(url)) {
