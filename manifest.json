@@ -1,15 +1,22 @@
 {
 	"name": "NovaTrack",
+	"short_name": "NovaTrack",
 	"icons": [
-			{
-					"src": "mods/kocube.png",
-					"sizes": "512x512",
-					"type": "image/png",
-					"purpose": "any"
-			}
+		{
+			"src": "mods/novatrack-icon-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "mods/novatrack-icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		}
 	],
-	"background_color": "#28346a",
-	"theme_color": "#28346a",
+	"background_color": "#0A0D12",
+	"theme_color": "#e1b03e",
 	"start_url": "./index.html",
 	"orientation": "landscape",
 	"display_override": ["fullscreen", "standalone", "minimal-ui"],
