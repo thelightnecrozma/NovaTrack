@@ -3,21 +3,23 @@
    Uses :root:root to override late-injected bundle defaults
    ========================================================= */
 :root:root {
-    --text-color: #f4f6fa;
-    --text-disabled-color: #6b7280;
-    --surface-color: #181e2b;
-    --surface-secondary-color: #12161f;
+    --text-color: #f5f5f7;
+    --text-disabled-color: #6b6e78;
+    --surface-color: #181b22;
+    --surface-secondary-color: #13151a;
     --surface-tertiary-color: #0a0d12;
-    --surface-transparent-color: rgba(10, 13, 18, 0.75);
-    --button-color: #141923;
-    --button-hover-color: #2c2516;
-    --button-active-color: #3d3219;
-    --button-disabled-color: #1b202b;
+    --surface-transparent-color: rgba(10, 13, 18, 0.82);
+    --button-color: #13151a;
+    --button-hover-color: #2e2510;
+    --button-active-color: #423314;
+    --button-disabled-color: #1a1c21;
 
     --nova-accent: #f5c542;
     --nova-accent-bright: #ffd166;
-    --nova-accent-glow: rgba(245, 197, 66, 0.35);
-    --nova-border: rgba(245, 197, 66, 0.32);
+    --nova-accent-dark: #5c4300;
+    --nova-accent-glow: rgba(245, 197, 66, 0.45);
+    --nova-border: rgba(245, 197, 66, 0.35);
+    --nova-border-strong: rgba(245, 197, 66, 0.65);
 }
 
 html, body {
@@ -45,30 +47,69 @@ body {
     color: #0a0d12 !important;
 }
 
+/* Override hardcoded blue/purple overlays & chrome from main.bundle.js */
+.loading-ui > div > div {
+    background-color: #181b22 !important;
+    border: 1px solid var(--nova-border);
+}
+
+.loading-screen-ui.background,
+.session-end-ui {
+    background-color: rgba(10, 13, 18, 0.88) !important;
+}
+
+.track-export-ui > .background,
+.message-box-ui {
+    background-color: rgba(10, 13, 18, 0.72) !important;
+}
+
+.hint-ui {
+    text-shadow: 2px 2px 0 #0a0d12, 0 0 6px rgba(245, 197, 66, 0.35) !important;
+}
+
+.time-bar-ui > .bar > div > .fill {
+    background-color: var(--nova-accent) !important;
+}
+
 /* Global button gold accent & glow states */
 .button {
-    transition: color 0.15s ease, filter 0.15s ease, background-color 0.15s ease;
+    border-bottom: 3px solid rgba(245, 197, 66, 0.45);
+    transition: color 0.15s ease, filter 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.button:disabled {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .button::after {
-    border-bottom: 2px solid var(--nova-accent) !important;
+    border-bottom: 3px solid var(--nova-accent-bright) !important;
 }
 
 .button:not(:disabled):hover {
     color: var(--nova-accent-bright);
+    border-bottom-color: var(--nova-accent-bright);
 }
 
 .button:not(:disabled):focus-visible {
     color: var(--nova-accent-bright);
-    box-shadow: inset 0 -2px 0 var(--nova-accent);
+    box-shadow: inset 0 -3px 0 var(--nova-accent-bright);
+}
+
+/* Main Menu chrome */
+.menu-ui > .logo {
+    -webkit-filter: drop-shadow(0 0 14px rgba(245, 197, 66, 0.28)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) !important;
+    filter: drop-shadow(0 0 14px rgba(245, 197, 66, 0.28)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) !important;
 }
 
 .menu-ui .button-image {
-    border-bottom: 2px solid var(--nova-border);
+    border: 1px solid var(--nova-border);
+    border-bottom: 3px solid var(--nova-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 209, 102, 0.12);
 }
 
 .menu-ui .button-image:not(:disabled):hover {
-    filter: drop-shadow(0 0 10px var(--nova-accent-glow));
+    border-color: var(--nova-accent-bright);
+    filter: drop-shadow(0 0 14px var(--nova-accent-glow));
 }
 
 .menu-ui .button-image:not(:disabled):hover > p {
@@ -76,7 +117,21 @@ body {
 }
 
 .menu-ui > .button-bar {
-    border-top: 1px solid var(--nova-border);
+    border-top: 2px solid var(--nova-border);
+}
+
+.menu-ui > .button-bar > button,
+.menu-ui > .button-bar > a {
+    border-bottom: 2px solid var(--nova-border);
+}
+
+.menu-ui > .button-bar > button:not(:disabled):hover,
+.menu-ui > .button-bar > a:not(.disabled):hover {
+    border-bottom-color: var(--nova-accent-bright);
+}
+
+.menu-ui > .warning-message > a {
+    color: var(--nova-accent-bright);
 }
 
 .menu-ui > .info > a:hover,
@@ -84,6 +139,107 @@ body {
 .menu-ui > .warning-message > a:hover,
 .menu-ui > .warning-message > a:focus-visible {
     color: var(--nova-accent-bright);
+}
+
+/* Leaderboard & Track Info */
+.leaderboard-ui {
+    border: 1px solid var(--nova-border);
+}
+
+.leaderboard-ui > h2,
+.track-info-ui > .side-panel > h2 {
+    color: var(--nova-accent-bright) !important;
+}
+
+.leaderboard-ui > .container {
+    border-top: 1px solid var(--nova-border);
+    border-bottom: 1px solid var(--nova-border);
+}
+
+.leaderboard-ui > .container > button.main {
+    border-bottom: 1px solid rgba(245, 197, 66, 0.2);
+}
+
+.leaderboard-ui > .container > button.main.self:not(:focus-visible) {
+    background-color: #2f250e !important;
+    border-left: 4px solid var(--nova-accent) !important;
+}
+
+.leaderboard-ui > .container > button.main.selected {
+    background-color: #362a10 !important;
+    border-left: 4px solid var(--nova-accent-bright) !important;
+}
+
+.leaderboard-ui > .container > button.main > div > .position {
+    color: var(--nova-accent-bright);
+}
+
+.leaderboard-ui > .pages > button.page {
+    border-bottom: 2px solid var(--nova-border);
+}
+
+.leaderboard-ui > .pages > button.page.selected {
+    background-color: var(--nova-accent) !important;
+    color: #0a0d12 !important;
+    border-bottom-color: var(--nova-accent-bright);
+    font-weight: bold;
+    box-shadow: 0 0 10px var(--nova-accent-glow);
+}
+
+.leaderboard-ui > .pages > button.page.selected::after {
+    display: none !important;
+}
+
+.track-info-ui > .side-panel {
+    border-right: 1px solid var(--nova-border);
+}
+
+.track-info-ui > .side-panel > .divider {
+    border-top-color: var(--nova-border) !important;
+}
+
+/* Track Selection */
+.track-selection-ui > .bar {
+    border-bottom: 2px solid var(--nova-border);
+}
+
+.track-selection-ui > .tracks-container > .track {
+    border: 1px solid rgba(245, 197, 66, 0.2);
+    border-bottom: 3px solid var(--nova-border);
+}
+
+.track-selection-ui > .tracks-container > .track:hover {
+    border-color: var(--nova-accent);
+    border-bottom-color: var(--nova-accent-bright);
+}
+
+/* Settings, Multiplayer & Dialogs */
+.settings-menu-ui h2 {
+    color: var(--nova-accent-bright) !important;
+}
+
+.settings-menu-ui h3 {
+    color: var(--nova-accent) !important;
+}
+
+.settings-menu-ui .button.selected,
+.multiplayer-ui > .host > .main-box > .game-mode-container > .button.selected {
+    background-color: var(--nova-accent) !important;
+    color: #0a0d12 !important;
+    border-bottom-color: var(--nova-accent-bright);
+    font-weight: bold;
+}
+
+.settings-menu-ui .button.selected::after,
+.multiplayer-ui > .host > .main-box > .game-mode-container > .button.selected::after {
+    display: none !important;
+}
+
+.message-box-ui > div,
+.multiplayer-ui > .join > .main-box,
+.multiplayer-ui > .host > .main-box,
+.track-export-ui > .box {
+    border: 1px solid var(--nova-border);
 }
 
 /* Range sliders & text inputs */
@@ -99,7 +255,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 input[type="range"]::-webkit-slider-thumb:hover {
     background: var(--nova-accent-bright) !important;
-    box-shadow: 0 0 8px var(--nova-accent-glow);
+    box-shadow: 0 0 10px var(--nova-accent-glow);
 }
 
 input[type="range"]::-moz-range-thumb {
@@ -110,7 +266,7 @@ input[type="range"]::-moz-range-thumb {
 
 input[type="range"]::-moz-range-thumb:hover {
     background: var(--nova-accent-bright) !important;
-    box-shadow: 0 0 8px var(--nova-accent-glow);
+    box-shadow: 0 0 10px var(--nova-accent-glow);
 }
 
 input[type="text"]:focus-visible,
