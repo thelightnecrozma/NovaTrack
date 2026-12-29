@@ -1,14 +1,25 @@
 /* =========================================================
-   NovaTrack Dynamic Theme System
+   NovaTrack Dynamic Theme System (Dark & Light + Accents)
    Uses :root:root to override late-injected bundle defaults
    ========================================================= */
 :root:root {
-    /* Core NovaTrack theme tokens (overridden dynamically by mods/theme_switcher.js) */
+    /* Core NovaTrack theme tokens (Dark Mode default; accent overridden by mods/theme_switcher.js) */
     --nt-bg: #0a0d12;
     --nt-panel: #0e1117;
     --nt-panel-elevated: #141821;
+    --nt-text: #f5f5f7;
+    --nt-text-disabled: #6b6e78;
+    --nt-surface-transparent: rgba(10, 13, 18, 0.86);
+    --nt-overlay: rgba(10, 13, 18, 0.88);
+    --nt-overlay-modal: rgba(10, 13, 18, 0.72);
+    --nt-overlay-tracks: rgba(10, 13, 18, 0.92);
+    --nt-button-disabled: #1a1d24;
+    --nt-subtle-border: rgba(255, 255, 255, 0.08);
+    --nt-shadow: rgba(0, 0, 0, 0.8);
+
     --nt-accent: #f5c542;
     --nt-accent-hover: #ffd166;
+    --nt-accent-text: #ffd166;
     --nt-accent-border: rgba(245, 197, 66, 0.35);
     --nt-accent-border-strong: rgba(245, 197, 66, 0.72);
     --nt-accent-glow: rgba(245, 197, 66, 0.42);
@@ -18,16 +29,31 @@
     --nt-accent-ink: #0a0d12;
 
     /* Game UI variable bindings */
-    --text-color: #f5f5f7;
-    --text-disabled-color: #6b6e78;
+    --text-color: var(--nt-text);
+    --text-disabled-color: var(--nt-text-disabled);
     --surface-color: var(--nt-panel-elevated);
     --surface-secondary-color: var(--nt-panel);
     --surface-tertiary-color: var(--nt-bg);
-    --surface-transparent-color: rgba(10, 13, 18, 0.86);
+    --surface-transparent-color: var(--nt-surface-transparent);
     --button-color: var(--nt-panel);
     --button-hover-color: var(--nt-accent-surface);
     --button-active-color: var(--nt-accent-surface-active);
-    --button-disabled-color: #1a1d24;
+    --button-disabled-color: var(--nt-button-disabled);
+}
+
+:root:root[data-mode="light"] {
+    --nt-bg: #f4f5f7;
+    --nt-panel: #ffffff;
+    --nt-panel-elevated: #e8eaef;
+    --nt-text: #111827;
+    --nt-text-disabled: #9ca3af;
+    --nt-surface-transparent: rgba(255, 255, 255, 0.9);
+    --nt-overlay: rgba(244, 245, 247, 0.94);
+    --nt-overlay-modal: rgba(17, 24, 39, 0.42);
+    --nt-overlay-tracks: rgba(244, 245, 247, 0.95);
+    --nt-button-disabled: #e5e7eb;
+    --nt-subtle-border: #e5e7eb;
+    --nt-shadow: rgba(17, 24, 39, 0.16);
 }
 
 html, body {
@@ -72,12 +98,12 @@ body {
 
 .loading-screen-ui.background,
 .session-end-ui {
-    background-color: rgba(10, 13, 18, 0.88) !important;
+    background-color: var(--nt-overlay) !important;
 }
 
 .track-export-ui > .background,
 .message-box-ui {
-    background-color: rgba(10, 13, 18, 0.72) !important;
+    background-color: var(--nt-overlay-modal) !important;
 }
 
 .hint-ui {
@@ -95,7 +121,7 @@ body {
 }
 
 .button:disabled {
-    border-bottom-color: rgba(255, 255, 255, 0.08);
+    border-bottom-color: var(--nt-subtle-border);
 }
 
 .button::after {
@@ -103,12 +129,12 @@ body {
 }
 
 .button:not(:disabled):hover {
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
     border-bottom-color: var(--nt-accent-hover);
 }
 
 .button:not(:disabled):focus-visible {
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
     box-shadow: inset 0 -3px 0 var(--nt-accent-hover), 0 0 10px var(--nt-accent-glow);
 }
 
@@ -446,6 +472,51 @@ input[type="text"]:focus-visible,
 /* =========================================================
    NovaTrack Color Theme Switcher (Settings + Main Menu)
    ========================================================= */
+.nt-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.nt-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    background-color: var(--nt-bg);
+    border: 1px solid var(--nt-accent-border);
+    pointer-events: auto;
+}
+
+.nt-mode-btn {
+    padding: 4px 12px !important;
+    font-size: 16px !important;
+    line-height: 1.1;
+    border-bottom: none !important;
+    background-color: transparent !important;
+    color: var(--nt-text) !important;
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.nt-mode-btn::after {
+    display: none !important;
+}
+
+.nt-mode-btn:hover {
+    color: var(--nt-accent-text) !important;
+    background-color: var(--nt-accent-surface) !important;
+}
+
+.nt-mode-btn.selected {
+    background-color: var(--nt-accent) !important;
+    color: var(--nt-accent-ink) !important;
+    font-weight: bold;
+}
+
 .nt-theme-presets {
     display: flex;
     flex-wrap: wrap;
@@ -470,7 +541,7 @@ input[type="text"]:focus-visible,
     border-radius: 50%;
     border: 2px solid rgba(255, 255, 255, 0.55);
     flex-shrink: 0;
-    box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
 }
 
 .nt-theme-btn.selected {
@@ -504,7 +575,7 @@ input[type="text"]:focus-visible,
 
 .nt-theme-custom-wrap:hover {
     border-bottom-color: var(--nt-accent-hover);
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
 }
 
 .nt-theme-color-input {
@@ -543,7 +614,7 @@ input[type="text"]:focus-visible,
     background-color: var(--nt-panel-elevated);
     border: 1px solid var(--nt-accent-border-strong);
     border-bottom: 3px solid var(--nt-accent);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 18px var(--nt-accent-glow);
+    box-shadow: 0 12px 32px var(--nt-shadow), 0 0 18px var(--nt-accent-glow);
     text-align: left;
     pointer-events: auto;
 }
@@ -553,9 +624,9 @@ input[type="text"]:focus-visible,
 }
 
 .nt-theme-popover-title {
-    margin: 0 0 8px 0;
+    margin: 0;
     font-size: 20px;
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
 }
 
 .nt-theme-popover .nt-theme-presets {
@@ -566,6 +637,130 @@ input[type="text"]:focus-visible,
 .nt-theme-popover .nt-theme-btn {
     font-size: 17px;
     padding: 5px 10px;
+}
+
+/* =========================================================
+   Light Mode Contrast & Monochrome Icon Overrides
+   ========================================================= */
+:root[data-mode="light"] .menu-ui {
+    background-color: var(--nt-bg) !important;
+    background-image: radial-gradient(ellipse 68% 44% at 50% 22%, var(--nt-accent-glow-soft) 0%, rgba(244, 245, 247, 0.96) 62%, var(--nt-bg) 100%) !important;
+}
+
+:root[data-mode="light"] .menu-ui > .logo {
+    -webkit-filter: drop-shadow(0 0 12px var(--nt-accent-glow)) drop-shadow(0 2px 5px rgba(17, 24, 39, 0.28)) !important;
+    filter: drop-shadow(0 0 12px var(--nt-accent-glow)) drop-shadow(0 2px 5px rgba(17, 24, 39, 0.28)) !important;
+}
+
+:root[data-mode="light"] .menu-ui > .warning-message.modded {
+    color: var(--nt-accent-text) !important;
+    text-shadow: none !important;
+}
+
+:root[data-mode="light"] .menu-ui > .warning-message > a,
+:root[data-mode="light"] .menu-ui > .info > a:hover,
+:root[data-mode="light"] .menu-ui > .info > a:focus-visible,
+:root[data-mode="light"] .menu-ui .button-image:not(:disabled):hover > p,
+:root[data-mode="light"] .menu-ui .button-image:not(:disabled):focus-visible > p,
+:root[data-mode="light"] .leaderboard-ui > h2,
+:root[data-mode="light"] .track-info-ui > .side-panel > h2,
+:root[data-mode="light"] .leaderboard-ui > .container > button.main > div > .position,
+:root[data-mode="light"] .settings-menu-ui h2,
+:root[data-mode="light"] .settings-menu-ui h3,
+:root[data-mode="light"] .editor-help-ui > .container > h1,
+:root[data-mode="light"] .editor-help-ui > .container > .content > h2,
+:root[data-mode="light"] .editor-track-settings-ui > .container > h2,
+:root[data-mode="light"] .track-selection-ui > .bar > .button.group-button.enabled,
+:root[data-mode="light"] .sort-dropdown:hover,
+:root[data-mode="light"] .sort-dropdown:focus-visible {
+    color: var(--nt-accent-text) !important;
+}
+
+:root[data-mode="light"] .menu-ui .button-image {
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.08);
+}
+
+:root[data-mode="light"] .track-selection-ui.with-background .tracks-container {
+    background-color: var(--nt-overlay-tracks) !important;
+}
+
+:root[data-mode="light"] .track-selection-ui .category-container > button {
+    color: #f5f5f7 !important;
+    text-shadow: 1px 1px 0 #111827, 0 0 8px rgba(0, 0, 0, 0.85) !important;
+}
+
+:root[data-mode="light"] .track-selection-ui .category-container > button.selected {
+    color: var(--nt-accent-hover) !important;
+}
+
+:root[data-mode="light"] .track-selection-ui .category-container > button > .cover {
+    background-color: rgba(17, 24, 39, 0.58) !important;
+}
+
+:root[data-mode="light"] .track-selection-ui .group-title.winter {
+    color: #1d4ed8 !important;
+    border-image: linear-gradient(to right, #1d4ed8, transparent) 1 !important;
+}
+
+:root[data-mode="light"] .track-selection-ui .group-title.desert {
+    color: #b45309 !important;
+    border-image: linear-gradient(to right, #b45309, transparent) 1 !important;
+}
+
+:root[data-mode="light"] .track-selection-ui .track > .button > canvas,
+:root[data-mode="light"] .track-selection-ui .track > .button > img:not(.environment),
+:root[data-mode="light"] .track-info-ui > .side-panel > .thumbnail canvas,
+:root[data-mode="light"] .track-info-ui > .side-panel > .thumbnail img {
+    -webkit-filter: drop-shadow(0 0 1.5px #111827) drop-shadow(0 1px 3px rgba(17, 24, 39, 0.45)) !important;
+    filter: drop-shadow(0 0 1.5px #111827) drop-shadow(0 1px 3px rgba(17, 24, 39, 0.45)) !important;
+}
+
+:root[data-mode="light"] .leaderboard-ui > .container > button.main > div > .verified-state.verified {
+    color: #15803d !important;
+}
+
+:root[data-mode="light"] .leaderboard-ui > .container > button.main > div > .verified-state.invalid {
+    color: #dc2626 !important;
+}
+
+:root[data-mode="light"] .leaderboard-ui > .container > button.main > div > .verified-state.pending {
+    color: #b45309 !important;
+}
+
+:root[data-mode="light"] .leaderboard-ui > .button-wrapper > .button.only-verified.disabled {
+    color: var(--nt-text-disabled) !important;
+}
+
+:root[data-mode="light"] .nt-theme-dot {
+    border-color: rgba(17, 24, 39, 0.35);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.2);
+}
+
+:root[data-mode="light"] .hint-ui {
+    text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9) !important;
+}
+
+/* Recolor pure-white UI SVG icons to dark charcoal in Light Mode (never touching photos, flags, or part previews) */
+:root[data-mode="light"] .menu-ui .button-image > img,
+:root[data-mode="light"] .menu-ui > .button-bar img,
+:root[data-mode="light"] .menu-ui > .discord-link > img,
+:root[data-mode="light"] .button > img.button-icon,
+:root[data-mode="light"] .track-selection-ui > .bar > .search-bar-container > img,
+:root[data-mode="light"] .track-selection-ui > .bar > .button > img,
+:root[data-mode="light"] .track-selection-ui .track .environment,
+:root[data-mode="light"] .track-selection-ui .delete-button > img,
+:root[data-mode="light"] .load-backup-button > img,
+:root[data-mode="light"] .track-preview-container > .load-image-button > img,
+:root[data-mode="light"] .leaderboard-ui > .button-wrapper img,
+:root[data-mode="light"] .track-info-ui > .side-panel > .button > img,
+:root[data-mode="light"] .track-info-ui > .side-panel > .personal-best img,
+:root[data-mode="light"] .editor-ui > .top img,
+:root[data-mode="light"] .editor-ui > .side > .container > .mini-toolbar-container img,
+:root[data-mode="light"] .editor-ui > .side > .side-panel > .category-panel > button > img,
+:root[data-mode="light"] .editor-height-selector-ui img,
+:root[data-mode="light"] .editor-checkpoint-order-ui img,
+:root[data-mode="light"] .game-toolbar-ui img {
+    filter: brightness(0) opacity(0.86);
 }
 
 .track-preview-container {

@@ -1,7 +1,9 @@
-// NovaTrack Color Theme Switcher — lightweight, zero-flash, localStorage-persisted
+// NovaTrack Color Theme & Dark/Light Mode Switcher — lightweight, zero-flash, localStorage-persisted
 (() => {
     const STORAGE_KEY = "novatrack_theme";
+    const MODE_STORAGE_KEY = "novatrack_mode";
     const DEFAULT_ACCENT = "#F5C542";
+    const DEFAULT_MODE = "dark";
 
     const PRESETS = [
         { id: "nova-gold", name: "Nova Gold", hex: "#F5C542" },
@@ -16,6 +18,10 @@
         if (typeof input !== "string") return null;
         const m = input.trim().match(/^#?([0-9a-fA-F]{6})$/);
         return m ? "#" + m[1].toUpperCase() : null;
+    }
+
+    function normalizeMode(input) {
+        return input === "light" ? "light" : "dark";
     }
 
     function hexToRgb(hex) {
@@ -53,6 +59,15 @@
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
 
+    // Darken bright accents for crisp WCAG-friendly contrast on light surfaces
+    function darkenForLightBg(hex) {
+        let candidate = hex;
+        for (let step = 0; step < 8 && relativeLuminance(candidate) > 0.2; step++) {
+            candidate = mixHex(candidate, "#111827", 0.18);
+        }
+        return candidate;
+    }
+
     function loadSavedHex() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -62,26 +77,61 @@
         }
     }
 
-    let currentHex = loadSavedHex();
+    function loadSavedMode() {
+        try {
+            return normalizeMode(localStorage.getItem(MODE_STORAGE_KEY) || DEFAULT_MODE);
+        } catch {
+            return DEFAULT_MODE;
+        }
+    }
 
-    function deriveTokens(hex) {
+    let currentHex = loadSavedHex();
+    let currentMode = loadSavedMode();
+
+    function deriveTokens(hex, mode) {
         const [r, g, b] = hexToRgb(hex);
+        const isLight = mode === "light";
+        const isVeryLightAccent = relativeLuminance(hex) > 0.72;
+        const ink = relativeLuminance(hex) > 0.34 ? "#0A0D12" : "#F5F5F7";
+
+        if (isLight) {
+            const textAccent = darkenForLightBg(hex);
+            const hover = isVeryLightAccent ? "#374151" : mixHex(hex, "#111827", 0.12);
+            const logoFill = isVeryLightAccent ? "#374151" : hex;
+            const logoStroke = hex === DEFAULT_ACCENT ? "#5C4300" : mixHex(hex, "#111827", 0.65);
+            return {
+                accent: hex,
+                hover,
+                textAccent,
+                border: isVeryLightAccent ? "rgba(17, 24, 39, 0.26)" : `rgba(${r}, ${g}, ${b}, 0.48)`,
+                borderStrong: isVeryLightAccent ? "rgba(17, 24, 39, 0.58)" : `rgba(${r}, ${g}, ${b}, 0.82)`,
+                glow: isVeryLightAccent ? "rgba(17, 24, 39, 0.18)" : `rgba(${r}, ${g}, ${b}, 0.32)`,
+                glowSoft: isVeryLightAccent ? "rgba(17, 24, 39, 0.08)" : `rgba(${r}, ${g}, ${b}, 0.22)`,
+                surface: isVeryLightAccent ? "#E5E7EB" : mixHex("#FFFFFF", hex, 0.18),
+                surfaceActive: isVeryLightAccent ? "#D1D5DB" : mixHex("#FFFFFF", hex, 0.3),
+                ink,
+                logoFill,
+                logoStroke,
+                speedLines: isVeryLightAccent ? "#4B5563" : textAccent,
+            };
+        }
+
         const hover = hex === DEFAULT_ACCENT ? "#FFD166" : mixHex(hex, "#FFFFFF", 0.24);
         const logoStroke = hex === DEFAULT_ACCENT ? "#5C4300" : mixHex(hex, "#000000", 0.62);
-        const surfaceHover = mixHex("#13151A", hex, 0.16);
-        const surfaceActive = mixHex("#13151A", hex, 0.26);
-        const ink = relativeLuminance(hex) > 0.34 ? "#0A0D12" : "#F5F5F7";
         return {
             accent: hex,
             hover,
+            textAccent: hover,
             border: `rgba(${r}, ${g}, ${b}, 0.35)`,
-            borderStrong: `rgba(${r}, ${g}, ${b}, 0.68)`,
+            borderStrong: `rgba(${r}, ${g}, ${b}, 0.72)`,
             glow: `rgba(${r}, ${g}, ${b}, 0.42)`,
             glowSoft: `rgba(${r}, ${g}, ${b}, 0.15)`,
-            surface: surfaceHover,
-            surfaceActive,
+            surface: mixHex("#0E1117", hex, 0.16),
+            surfaceActive: mixHex("#0E1117", hex, 0.26),
             ink,
+            logoFill: hover,
             logoStroke,
+            speedLines: hex,
         };
     }
 
@@ -104,28 +154,31 @@
         for (const id of ["path-nova", "path4993"]) {
             const el = doc.getElementById(id);
             if (el) {
-                el.style.fill = tokens.hover;
+                el.style.fill = tokens.logoFill;
                 el.style.stroke = tokens.logoStroke;
             }
         }
 
         for (const id of ["rect19982-1", "rect19982-1-3"]) {
             const el = doc.getElementById(id);
-            if (el) el.style.fill = tokens.accent;
+            if (el) el.style.fill = tokens.speedLines;
         }
 
         const carGroup = doc.getElementById("g872");
         if (carGroup) {
-            carGroup.style.fill = tokens.hover;
+            carGroup.style.fill = tokens.logoFill;
             carGroup.querySelectorAll("rect, path").forEach((node) => {
-                node.style.fill = tokens.hover;
+                node.style.fill = tokens.logoFill;
             });
         }
     }
 
-    function syncPickerControls(hex) {
+    function syncPickerControls(hex, mode) {
         document.querySelectorAll(".nt-theme-btn").forEach((btn) => {
             btn.classList.toggle("selected", btn.dataset.hex === hex);
+        });
+        document.querySelectorAll(".nt-mode-btn").forEach((btn) => {
+            btn.classList.toggle("selected", btn.dataset.mode === mode);
         });
         document.querySelectorAll(".nt-theme-color-input").forEach((input) => {
             if (input.value.toUpperCase() !== hex) {
@@ -143,22 +196,25 @@
     function applyTheme(hex, persist = true) {
         const clean = normalizeHex(hex) || DEFAULT_ACCENT;
         currentHex = clean;
-        const tokens = deriveTokens(clean);
-        const root = document.documentElement.style;
+        const tokens = deriveTokens(clean, currentMode);
+        const root = document.documentElement;
+        const style = root.style;
 
-        root.setProperty("--nt-accent", tokens.accent);
-        root.setProperty("--nt-accent-hover", tokens.hover);
-        root.setProperty("--nt-accent-border", tokens.border);
-        root.setProperty("--nt-accent-border-strong", tokens.borderStrong);
-        root.setProperty("--nt-accent-glow", tokens.glow);
-        root.setProperty("--nt-accent-glow-soft", tokens.glowSoft);
-        root.setProperty("--nt-accent-surface", tokens.surface);
-        root.setProperty("--nt-accent-surface-active", tokens.surfaceActive);
-        root.setProperty("--nt-accent-ink", tokens.ink);
+        root.setAttribute("data-mode", currentMode);
+        style.setProperty("--nt-accent", tokens.accent);
+        style.setProperty("--nt-accent-hover", tokens.hover);
+        style.setProperty("--nt-accent-text", tokens.textAccent);
+        style.setProperty("--nt-accent-border", tokens.border);
+        style.setProperty("--nt-accent-border-strong", tokens.borderStrong);
+        style.setProperty("--nt-accent-glow", tokens.glow);
+        style.setProperty("--nt-accent-glow-soft", tokens.glowSoft);
+        style.setProperty("--nt-accent-surface", tokens.surface);
+        style.setProperty("--nt-accent-surface-active", tokens.surfaceActive);
+        style.setProperty("--nt-accent-ink", tokens.ink);
 
         const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
-            themeMeta.setAttribute("content", tokens.accent);
+            themeMeta.setAttribute("content", currentMode === "light" ? "#F4F5F7" : tokens.accent);
         }
 
         if (persist) {
@@ -172,11 +228,49 @@
         const logo = document.getElementById("logo");
         if (logo) tintLogoSvg(logo, tokens);
 
-        syncPickerControls(clean);
+        syncPickerControls(clean, currentMode);
     }
 
-    // Apply immediately before first paint to prevent flash of wrong accent color
+    function applyMode(mode, persist = true) {
+        currentMode = normalizeMode(mode);
+        if (persist) {
+            try {
+                localStorage.setItem(MODE_STORAGE_KEY, currentMode);
+            } catch {
+                // Ignore storage quota / private mode errors
+            }
+        }
+        applyTheme(currentHex, false);
+    }
+
+    // Apply both saved mode and accent immediately before first paint (zero flash)
     applyTheme(currentHex, false);
+
+    function buildModeToggle() {
+        const group = document.createElement("div");
+        group.className = "nt-mode-toggle";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", "Display mode");
+
+        for (const opt of [
+            { mode: "dark", label: "Dark" },
+            { mode: "light", label: "Light" },
+        ]) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "button nt-mode-btn";
+            btn.dataset.mode = opt.mode;
+            btn.textContent = opt.label;
+            if (opt.mode === currentMode) btn.classList.add("selected");
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                applyMode(opt.mode, true);
+            });
+            group.appendChild(btn);
+        }
+
+        return group;
+    }
 
     function buildThemeControls() {
         const wrap = document.createElement("div");
@@ -235,7 +329,7 @@
         const logo = document.getElementById("logo");
         if (!logo || logo.dataset.ntThemeBound) return;
         logo.dataset.ntThemeBound = "1";
-        const doTint = () => tintLogoSvg(logo, deriveTokens(currentHex));
+        const doTint = () => tintLogoSvg(logo, deriveTokens(currentHex, currentMode));
         logo.addEventListener("load", doTint);
         doTint();
     }
@@ -250,6 +344,7 @@
 
         const controls = buildThemeControls();
         controls.id = "nt-theme-settings-controls";
+        controls.insertBefore(buildModeToggle(), controls.firstChild);
 
         const firstChild = container.firstChild;
         container.insertBefore(heading, firstChild);
@@ -269,7 +364,7 @@
         btn.type = "button";
         btn.id = "nt-theme-bar-btn";
         btn.className = "button nt-theme-bar-btn";
-        btn.title = "Switch NovaTrack color theme";
+        btn.title = "Switch NovaTrack color theme & Dark/Light mode";
 
         const dot = document.createElement("span");
         dot.className = "nt-theme-dot nt-theme-bar-dot";
@@ -282,10 +377,16 @@
         popover.id = "nt-theme-popover";
         popover.className = "nt-theme-popover hidden";
 
+        const headerRow = document.createElement("div");
+        headerRow.className = "nt-mode-row";
+
         const title = document.createElement("div");
         title.className = "nt-theme-popover-title";
         title.textContent = "Color Theme";
-        popover.appendChild(title);
+
+        headerRow.appendChild(title);
+        headerRow.appendChild(buildModeToggle());
+        popover.appendChild(headerRow);
         popover.appendChild(buildThemeControls());
 
         popover.addEventListener("click", (e) => e.stopPropagation());
@@ -308,7 +409,7 @@
     function startObserver() {
         const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
-            themeMeta.setAttribute("content", currentHex);
+            themeMeta.setAttribute("content", currentMode === "light" ? "#F4F5F7" : currentHex);
         }
         hookUI();
         const target = document.getElementById("ui") || document.body;
@@ -343,5 +444,7 @@
         presets: PRESETS,
         get: () => currentHex,
         set: (hex) => applyTheme(hex, true),
+        getMode: () => currentMode,
+        setMode: (mode) => applyMode(mode, true),
     };
 })();
