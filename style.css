@@ -5,13 +5,14 @@
 :root:root {
     /* Core NovaTrack theme tokens (overridden dynamically by mods/theme_switcher.js) */
     --nt-bg: #0a0d12;
-    --nt-panel: #13151a;
-    --nt-panel-elevated: #181b22;
+    --nt-panel: #0e1117;
+    --nt-panel-elevated: #141821;
     --nt-accent: #f5c542;
     --nt-accent-hover: #ffd166;
     --nt-accent-border: rgba(245, 197, 66, 0.35);
-    --nt-accent-border-strong: rgba(245, 197, 66, 0.68);
+    --nt-accent-border-strong: rgba(245, 197, 66, 0.72);
     --nt-accent-glow: rgba(245, 197, 66, 0.42);
+    --nt-accent-glow-soft: rgba(245, 197, 66, 0.15);
     --nt-accent-surface: #2c2414;
     --nt-accent-surface-active: #3d3119;
     --nt-accent-ink: #0a0d12;
@@ -22,11 +23,11 @@
     --surface-color: var(--nt-panel-elevated);
     --surface-secondary-color: var(--nt-panel);
     --surface-tertiary-color: var(--nt-bg);
-    --surface-transparent-color: rgba(10, 13, 18, 0.82);
+    --surface-transparent-color: rgba(10, 13, 18, 0.86);
     --button-color: var(--nt-panel);
     --button-hover-color: var(--nt-accent-surface);
     --button-active-color: var(--nt-accent-surface-active);
-    --button-disabled-color: #1a1c21;
+    --button-disabled-color: #1a1d24;
 }
 
 html, body {
@@ -259,21 +260,126 @@ body {
     border-top-color: var(--nt-accent-border) !important;
 }
 
-/* Track Selection */
+/* Track Selection (Map Picker) */
 .track-selection-ui > .bar {
     border-bottom: 2px solid var(--nt-accent-border);
 }
 
-.track-selection-ui > .tracks-container > .track {
-    border: 1px solid var(--nt-accent-border);
-    border-bottom: 3px solid var(--nt-accent-border-strong);
-    transition: transform 180ms ease, border-color 150ms ease, box-shadow 150ms ease;
+.track-selection-ui .category-container {
+    border-bottom: 2px solid var(--nt-accent-border);
 }
 
-.track-selection-ui > .tracks-container > .track:hover {
+.track-selection-ui .category-container > button {
+    text-shadow: 2px 2px 0 var(--nt-bg), 0 0 10px #000, 0 0 10px #000 !important;
+}
+
+.track-selection-ui .category-container > button > .cover {
+    background-color: rgba(10, 13, 18, 0.78) !important;
+}
+
+.track-selection-ui .category-container > button:hover > .cover {
+    background-color: rgba(20, 24, 33, 0.5) !important;
+}
+
+.track-selection-ui .category-container > button:active > .cover {
+    background-color: rgba(14, 17, 23, 0.6) !important;
+}
+
+.track-selection-ui .category-container > button.selected > .cover {
+    background-color: transparent !important;
+}
+
+.track-selection-ui .category-container > button.selected {
+    color: var(--nt-accent-hover) !important;
+}
+
+.track-selection-ui.with-background .tracks-container {
+    background-color: rgba(10, 13, 18, 0.92) !important;
+}
+
+.track-selection-ui .tracks-container .track > .button {
+    border: 1px solid var(--nt-accent-border);
+    border-bottom: 3px solid var(--nt-accent);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.track-selection-ui .tracks-container .track > .button:hover,
+.track-selection-ui .tracks-container .track > .button:focus-visible {
     border-color: var(--nt-accent);
     border-bottom-color: var(--nt-accent-hover);
-    box-shadow: 0 0 12px var(--nt-accent-glow);
+    box-shadow: 0 0 14px var(--nt-accent-glow);
+}
+
+.track-selection-ui .tracks-container .track > .button > .track-title {
+    border-bottom: 1px solid var(--nt-accent-border);
+}
+
+.track-selection-ui .tracks-container .track > .button > .record {
+    border-top: 1px solid var(--nt-accent-border);
+}
+
+/* Editor UI (Top Bar, Sidebars, Part Panels, Modals) */
+.editor-ui > .top > .button-bar {
+    background-color: var(--nt-panel-elevated) !important;
+    border-bottom: 2px solid var(--nt-accent-border);
+}
+
+.editor-ui > .top > .track-settings-container {
+    background: var(--nt-panel) !important;
+    border-bottom: 1px solid var(--nt-accent-border);
+}
+
+.editor-ui > .side > .side-panel {
+    background-color: var(--nt-panel) !important;
+    border-left: 2px solid var(--nt-accent-border);
+}
+
+.editor-ui > .side > .side-panel button {
+    background-color: var(--nt-panel-elevated) !important;
+    border: 2px solid var(--nt-accent-border) !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editor-ui > .side > .side-panel button:hover {
+    background-color: var(--nt-accent-surface) !important;
+    border-color: var(--nt-accent) !important;
+}
+
+.editor-ui > .side > .side-panel button:active {
+    background-color: var(--nt-accent-surface-active) !important;
+}
+
+.editor-ui > .side > .side-panel button.selected {
+    background-color: var(--nt-accent-surface-active) !important;
+    border: 2px solid var(--nt-accent-hover) !important;
+    box-shadow: 0 0 10px var(--nt-accent-glow);
+}
+
+.editor-ui > .side > .container > .mini-toolbar-container {
+    background-color: var(--surface-transparent-color) !important;
+    border: 1px solid var(--nt-accent-border);
+}
+
+.editor-height-selector-ui > .buttons > button,
+.editor-checkpoint-order-ui > .buttons > button {
+    border: 1px solid var(--nt-accent-border) !important;
+}
+
+.editor-help-ui > .background,
+.editor-track-settings-ui > .background {
+    background-color: rgba(10, 13, 18, 0.78) !important;
+}
+
+.editor-help-ui > .container,
+.editor-track-settings-ui > .container {
+    border: 1px solid var(--nt-accent-border);
+}
+
+.editor-help-ui > .container > h1,
+.editor-help-ui > .container > .content > h2,
+.editor-track-settings-ui > .container > h2 {
+    color: var(--nt-accent-hover) !important;
+    border-bottom-color: var(--nt-accent-border) !important;
 }
 
 /* Settings, Multiplayer & Dialogs */
@@ -590,7 +696,8 @@ input[type="text"]:focus-visible,
 }
 
 .menu-ui {
-    background-color: rgba(10, 13, 18, 0.45) !important;
+    background-color: var(--nt-bg) !important;
+    background-image: radial-gradient(ellipse 68% 44% at 50% 22%, var(--nt-accent-glow-soft) 0%, rgba(10, 13, 18, 0.94) 62%, var(--nt-bg) 100%) !important;
     backdrop-filter: unset !important;
     -webkit-backdrop-filter: unset !important;
 }

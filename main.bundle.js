@@ -9213,9 +9213,17 @@ var GLOBAL_LEADERBOARD_API = null;
                 const f = document.createElement("p");
                 if (f.textContent = trackMetadata.name,
                 p.appendChild(f),
-                trackThumbnail instanceof HTMLCanvasElement)
-                    u.appendChild(trackThumbnail);
-                else {
+                trackThumbnail instanceof HTMLCanvasElement) {
+                    const thumbCopy = document.createElement("canvas");
+                    thumbCopy.width = trackThumbnail.width;
+                    thumbCopy.height = trackThumbnail.height;
+                    const thumbCtx = thumbCopy.getContext("2d");
+                    if (thumbCtx) {
+                        if (trackThumbnail._ntImageData) thumbCtx.putImageData(trackThumbnail._ntImageData, 0, 0);
+                        else thumbCtx.drawImage(trackThumbnail, 0, 0);
+                    }
+                    u.appendChild(thumbCopy);
+                } else {
                     const e = document.createElement("img");
                     e.loading = "lazy",
                     e.className = "loading",
@@ -29103,6 +29111,7 @@ var GLOBAL_LEADERBOARD_API = null;
                     drawLayer(finishTiles, finishColor);
 
                     context.putImageData(imageData, 0, 0);
+                    canvas._ntImageData = imageData;
                     this.m_storedMinX = minX;
                     this.m_storedMinZ = minZ;
                     return canvas;
@@ -50435,7 +50444,7 @@ var GLOBAL_LEADERBOARD_API = null;
                     e.width = d.width,
                     e.height = d.height;
                     const t = e.getContext("2d");
-                    null == t ? console.error("Failed to get 2D context for thumbnail canvas") : t.drawImage(d, 0, 0),
+                    null == t ? console.error("Failed to get 2D context for thumbnail canvas") : d._ntImageData ? t.putImageData(d._ntImageData, 0, 0) : t.drawImage(d, 0, 0),
                     b.appendChild(e)
                 } else {
                     const e = document.createElement("img");
@@ -52689,7 +52698,6 @@ var GLOBAL_LEADERBOARD_API = null;
                 C.get(this, vc, "m", Zc).call(this)
             }
             dispose() {
-                window.backgroundVideo?.hide(),
                 C.get(this, Sc, "f").removeChild(C.get(this, kc, "f")),
                 C.get(this, Rc, "f").dispose(),
                 C.get(this, Pc, "f")?.dispose(),
@@ -52747,50 +52755,6 @@ var GLOBAL_LEADERBOARD_API = null;
             }
 
             document.querySelector(".warning-message")?.classList.add("hiding");
-
-            if (!window.backgroundVideo) {
-                const video = document.createElement("video");
-                video.src = "mods/gamevideo.mp4";
-                video.loop = true;
-                video.muted = true;
-                video.playsInline = true;
-                
-                const canvas = document.createElement("canvas");
-                canvas.style.top = "0";
-                canvas.style.left = "0";
-                canvas.style.width = "100vw";
-                canvas.style.height = "100vh";
-                canvas.style.objectFit = "cover";
-                canvas.style.zIndex = "10";
-                canvas.width = 1920;
-                canvas.height = 1080;
-                document.body.prepend(canvas);
-                const ctx = canvas.getContext('2d');
-
-                const show = () => {
-                    video.play().catch((e) => {
-                        // console.error("Failed to play video:", e);
-                    });
-
-                    canvas.classList.remove("hidden");
-                };
-                const hide = () => {
-                    video.pause();
-                    canvas.classList.add("hidden");
-                };
-                window.backgroundVideo = {show, hide};
-
-                video.addEventListener('play', () => {
-                    function step() {
-                        if (video.paused || video.ended) return;
-
-                        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                        requestAnimationFrame(step);
-                    }
-                    requestAnimationFrame(step);
-                });
-            }
-            window.backgroundVideo.show();
             return;
 
             const e = C.get(this, sh, "f").getRandomOfficialTrackData();

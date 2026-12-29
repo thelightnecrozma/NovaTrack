@@ -77,6 +77,7 @@
             border: `rgba(${r}, ${g}, ${b}, 0.35)`,
             borderStrong: `rgba(${r}, ${g}, ${b}, 0.68)`,
             glow: `rgba(${r}, ${g}, ${b}, 0.42)`,
+            glowSoft: `rgba(${r}, ${g}, ${b}, 0.15)`,
             surface: surfaceHover,
             surfaceActive,
             ink,
@@ -150,6 +151,7 @@
         root.setProperty("--nt-accent-border", tokens.border);
         root.setProperty("--nt-accent-border-strong", tokens.borderStrong);
         root.setProperty("--nt-accent-glow", tokens.glow);
+        root.setProperty("--nt-accent-glow-soft", tokens.glowSoft);
         root.setProperty("--nt-accent-surface", tokens.surface);
         root.setProperty("--nt-accent-surface-active", tokens.surfaceActive);
         root.setProperty("--nt-accent-ink", tokens.ink);
