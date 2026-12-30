@@ -591,7 +591,7 @@
         vt = new WeakMap,
         wt = new WeakMap,
         ht = new WeakSet,
-        bt = function(t, n, e) {
+        bt = function(t, n, e, showSlotLabels) {
             const s = i.get(this, pt, "f").getUserProfile(n)
               , o = document.createElement("div");
             o.className = "slot";
@@ -612,18 +612,18 @@
                 const t = document.createElement("div");
                 t.className = "image-container",
                 a.appendChild(t);
-                const n = document.createElement("img");
-                n.className = "placeholder show",
-                n.src = "images/car_thumbnail_placeholder.png",
-                t.appendChild(n);
-                const e = document.createElement("img");
+                const imgPh = document.createElement("img");
+                imgPh.className = "placeholder show",
+                imgPh.src = "images/car_thumbnail_placeholder.png",
+                t.appendChild(imgPh);
+                const imgCar = document.createElement("img");
                 kt.F(s.carStyle, i.get(this, wt, "f")).then((t => {
-                    e.src = t,
-                    n.classList.remove("show"),
-                    e.classList.add("show")
+                    imgCar.src = t,
+                    imgPh.classList.remove("show"),
+                    imgCar.classList.add("show")
                 }
                 )),
-                t.appendChild(e);
+                t.appendChild(imgCar);
                 const o = document.createElement("div");
                 o.className = "name-container",
                 a.appendChild(o);
@@ -639,30 +639,31 @@
                     o.appendChild(t)
                 }
                 const r = document.createElement("span");
-                r.className = "name",
-                r.textContent = s.nickname,
+                r.className = "name";
+                const isActive = n == i.get(this, pt, "f").profileSlot;
+                r.textContent = showSlotLabels ? `Slot ${n + 1} — ${s.nickname}${isActive ? " (Active)" : ""}` : s.nickname,
                 o.appendChild(r)
             } else {
                 const t = document.createElement("div");
                 t.className = "image-container",
                 a.appendChild(t);
-                const n = document.createElement("img");
-                n.className = "show",
-                n.src = "images/car_thumbnail_placeholder.png",
-                t.appendChild(n);
+                const imgPh = document.createElement("img");
+                imgPh.className = "show",
+                imgPh.src = "images/car_thumbnail_placeholder.png",
+                t.appendChild(imgPh);
                 const e = document.createElement("div");
                 e.className = "name-container",
                 a.appendChild(e);
-                const s = document.createElement("span");
-                s.className = "name empty",
-                s.textContent = i.get(this, gt, "f").get("Empty"),
-                e.appendChild(s)
+                const sEl = document.createElement("span");
+                sEl.className = "name empty",
+                sEl.textContent = showSlotLabels ? `Slot ${n + 1} — ${i.get(this, gt, "f").get("Empty")}` : i.get(this, gt, "f").get("Empty"),
+                e.appendChild(sEl)
             }
             t.appendChild(o)
         }
         ;
         const Gt = class {
-            constructor(t, n, e, s, o, a) {
+            constructor(t, n, e, s, o, a, opts = null) {
                 ht.add(this),
                 dt.set(this, void 0),
                 gt.set(this, void 0),
@@ -692,33 +693,35 @@
                 h.className = "top-bar",
                 r.appendChild(h);
                 const d = document.createElement("h2");
-                d.textContent = t.get("Profiles"),
+                d.textContent = opts?.title || t.get("Profiles"),
                 h.appendChild(d);
-                for (let t = 0; t < E.A.maxNumberOfProfiles; t++)
-                    i.get(this, ht, "m", bt).call(this, r, t, a);
+                for (let idx = 0; idx < E.A.maxNumberOfProfiles; idx++)
+                    i.get(this, ht, "m", bt).call(this, r, idx, a, Boolean(opts?.showSlotLabels));
                 const g = document.createElement("div");
                 g.className = "bottom-bar",
                 r.appendChild(g);
                 const f = document.createElement("button");
                 f.className = "button",
                 f.innerHTML = '<img class="button-icon" src="images/cancel.svg"> ',
-                f.append(document.createTextNode(t.get("Close"))),
+                f.append(document.createTextNode(opts?.closeLabel || t.get("Close"))),
                 f.addEventListener("click", ( () => {
                     n.playUIClick(),
                     s()
                 }
                 )),
                 g.appendChild(f);
-                const p = document.createElement("button");
-                p.className = "button right",
-                p.innerHTML = '<img class="button-icon" src="images/import.svg"> ',
-                p.append(document.createTextNode(t.get("Import"))),
-                p.addEventListener("click", ( () => {
-                    n.playUIClick(),
-                    o()
+                if (null != o) {
+                    const p = document.createElement("button");
+                    p.className = "button right",
+                    p.innerHTML = '<img class="button-icon" src="images/import.svg"> ',
+                    p.append(document.createTextNode(t.get("Import"))),
+                    p.addEventListener("click", ( () => {
+                        n.playUIClick(),
+                        o()
+                    }
+                    )),
+                    g.appendChild(p);
                 }
-                )),
-                g.appendChild(p),
                 window.addEventListener("keydown", i.set(this, vt, (t => {
                     "Escape" == t.code && (s(),
                     t.preventDefault())
@@ -1495,68 +1498,115 @@
             )), "f")
         }
         ,
-        he = function t(n, e) {
+        he = function t(e) {
             i.set(this, Fn, new lt(i.get(this, In, "f"),i.get(this, zn, "f"),e,( () => {
                 i.get(this, Fn, "f")?.dispose(),
                 i.set(this, Fn, null, "f"),
                 i.get(this, Wn, "m", de).call(this)
             }
-            ),(e => {
+            ),(token => {
                 i.get(this, Fn, "f")?.dispose(),
                 i.set(this, Fn, null, "f");
                 const pm = i.get(this, Hn, "f");
-                let dupInOtherSlot = !1;
-                for (let slotIdx = 0; slotIdx < 3; slotIdx++)
-                    if (slotIdx !== n && pm.getUserProfile(slotIdx)?.token == e) {
-                        dupInOtherSlot = !0;
-                        break
+                if (!pm.isValidToken(token)) {
+                    i.get(this, On, "f").show(i.get(this, zn, "f").get("User token is invalid"), i.get(this, zn, "f").get("Ok"), ( () => {
+                        i.get(this, Wn, "m", t).call(this, token)
                     }
-                dupInOtherSlot ? i.get(this, On, "f").show(i.get(this, zn, "f").get("You cannot have duplicate user profiles"), i.get(this, zn, "f").get("Ok"), ( () => {
-                    i.get(this, Wn, "m", t).call(this, n, e)
+                    ));
+                    return;
                 }
-                )) : pm.isValidToken(e) ? i.get(this, Un, "f").getUser(e).then((s => {
-                    if (null != s) {
-                        if (null != pm.getUserProfile(n))
-                            pm.deleteProfileSlot(n);
-                        if (pm.createProfile(n, e, s.nickname, s.countryCode, s.carStyle)) {
-                            i.set(this, te, n, "f"),
-                            pm.setProfileSlot(n),
+                i.get(this, Un, "f").getUser(token).then((s => {
+                    if (null == s) {
+                        i.get(this, On, "f").show(i.get(this, zn, "f").get("This user profile does not exist on the server"), i.get(this, zn, "f").get("Ok"), ( () => {
+                            i.get(this, Wn, "m", t).call(this, token)
+                        }
+                        ));
+                        return;
+                    }
+                    const applyImportToSlot = (slotIdx) => {
+                        if (null != pm.getUserProfile(slotIdx))
+                            pm.deleteProfileSlot(slotIdx);
+                        if (pm.createProfile(slotIdx, token, s.nickname, s.countryCode, s.carStyle)) {
+                            i.set(this, te, slotIdx, "f"),
+                            pm.setProfileSlot(slotIdx),
                             i.set(this, ne, pm.getCurrentUserProfile(), "f"),
                             i.set(this, ee, i.get(this, ne, "f").nickname, "f"),
                             i.set(this, ie, i.get(this, ne, "f").countryCode, "f"),
                             i.get(this, Zn, "f").textContent = i.get(this, ee, "f");
-                            const t = (0,
-                            L.O)()
-                              , e = null == i.get(this, ie, "f") ? null : t.find((t => t.code == i.get(this, ie, "f")));
-                            null != e ? (i.get(this, jn, "f").classList.add("loading"),
-                            i.get(this, jn, "f").src = "images/countries/" + e.code + ".svg",
-                            i.get(this, jn, "f").title = e.name,
+                            const countries = (0, L.O)()
+                              , match = null == i.get(this, ie, "f") ? null : countries.find((c => c.code == i.get(this, ie, "f")));
+                            null != match ? (i.get(this, jn, "f").classList.add("loading"),
+                            i.get(this, jn, "f").src = "images/countries/" + match.code + ".svg",
+                            i.get(this, jn, "f").title = match.name,
                             i.get(this, jn, "f").classList.remove("hidden")) : i.get(this, jn, "f").classList.add("hidden"),
                             i.get(this, $n, "f").setCarStyle(i.get(this, ne, "f").carStyle),
                             i.get(this, Sn, "f").setCarStyle(i.get(this, ne, "f").carStyle),
                             i.set(this, se, !1, "f"),
                             i.get(this, Wn, "m", ce).call(this),
-                            i.get(this, _n, "f").classList.remove("hidden")
-                        } else
+                            i.get(this, _n, "f").classList.remove("hidden");
+                        } else {
                             i.get(this, On, "f").show(i.get(this, zn, "f").get("Failed to create user profile"), i.get(this, zn, "f").get("Ok"), ( () => {
-                                i.get(this, Wn, "m", t).call(this, n, e)
+                                i.get(this, Wn, "m", t).call(this, token)
                             }
                             ));
-                    } else
-                        i.get(this, On, "f").show(i.get(this, zn, "f").get("This user profile does not exist on the server"), i.get(this, zn, "f").get("Ok"), ( () => {
-                            i.get(this, Wn, "m", t).call(this, n, e)
                         }
-                        ))
+                    };
+                    const openImportSlotChooser = () => {
+                        i.get(this, qn, "f")?.dispose();
+                        i.set(this, qn, new Gt(
+                            i.get(this, zn, "f"),
+                            i.get(this, In, "f"),
+                            pm,
+                            () => {
+                                i.get(this, qn, "f")?.dispose(),
+                                i.set(this, qn, null, "f"),
+                                i.get(this, Wn, "m", de).call(this)
+                            },
+                            null,
+                            (slotIdx) => {
+                                i.get(this, qn, "f")?.dispose(),
+                                i.set(this, qn, null, "f");
+                                let dupInOtherSlot = !1;
+                                for (let otherIdx = 0; otherIdx < E.A.maxNumberOfProfiles; otherIdx++) {
+                                    if (otherIdx !== slotIdx && pm.getUserProfile(otherIdx)?.token == token) {
+                                        dupInOtherSlot = !0;
+                                        break;
+                                    }
+                                }
+                                if (dupInOtherSlot) {
+                                    i.get(this, On, "f").show(i.get(this, zn, "f").get("You cannot have duplicate user profiles"), i.get(this, zn, "f").get("Ok"), () => {
+                                        openImportSlotChooser();
+                                    });
+                                    return;
+                                }
+                                const existing = pm.getUserProfile(slotIdx);
+                                if (null != existing) {
+                                    i.get(this, On, "f").showConfirm(
+                                        `Overwrite Slot ${slotIdx + 1} ("${existing.nickname}") with "${s.nickname}"?\n\nThe current profile and local records in Slot ${slotIdx + 1} will be replaced.`,
+                                        i.get(this, zn, "f").get("Cancel"),
+                                        "Overwrite",
+                                        () => openImportSlotChooser(),
+                                        () => applyImportToSlot(slotIdx)
+                                    );
+                                } else {
+                                    applyImportToSlot(slotIdx);
+                                }
+                            },
+                            {
+                                title: "Choose Slot to Replace",
+                                closeLabel: i.get(this, zn, "f").get("Cancel"),
+                                showSlotLabels: !0
+                            }
+                        ), "f");
+                    };
+                    openImportSlotChooser();
                 }
-                )).catch((s => {
-                    console.error(s),
+                )).catch((err => {
+                    console.error(err),
                     i.get(this, On, "f").show(i.get(this, zn, "f").get("Failed to download user profile from the server"), i.get(this, zn, "f").get("Ok"), ( () => {
-                        i.get(this, Wn, "m", t).call(this, n, e)
+                        i.get(this, Wn, "m", t).call(this, token)
                     }
                     ))
-                }
-                )) : i.get(this, On, "f").show(i.get(this, zn, "f").get("User token is invalid"), i.get(this, zn, "f").get("Ok"), ( () => {
-                    i.get(this, Wn, "m", t).call(this, n, e)
                 }
                 ))
             }
@@ -1572,71 +1622,8 @@
             }
             ),( () => {
                 i.get(this, qn, "f")?.dispose(),
-                i.set(this, qn, null, "f");
-                const pm = i.get(this, Hn, "f");
-                const showSlotPicker = () => {
-                    const uiRoot = document.getElementById("ui") || document.body;
-                    document.getElementById("nt-slot-picker-overlay")?.remove();
-                    const overlay = document.createElement("div");
-                    overlay.id = "nt-slot-picker-overlay";
-                    overlay.className = "nt-slot-picker-overlay";
-                    const box = document.createElement("div");
-                    box.className = "nt-slot-picker-box";
-                    const title = document.createElement("h2");
-                    title.textContent = "Import Into Account Slot";
-                    box.appendChild(title);
-                    const sub = document.createElement("p");
-                    sub.className = "nt-slot-picker-sub";
-                    sub.textContent = "Choose which slot to import into (you can replace Slot 1 or any occupied slot):";
-                    box.appendChild(sub);
-                    const list = document.createElement("div");
-                    list.className = "nt-slot-picker-list";
-                    for (let slotIdx = 0; slotIdx < 3; slotIdx++) {
-                        const existing = pm.getUserProfile(slotIdx);
-                        const isActive = pm.profileSlot === slotIdx;
-                        const btn = document.createElement("button");
-                        btn.type = "button";
-                        btn.className = "button nt-slot-picker-btn" + (existing ? " occupied" : " empty");
-                        const left = document.createElement("span");
-                        left.className = "nt-slot-picker-label";
-                        left.textContent = `Slot ${slotIdx + 1}`;
-                        const right = document.createElement("span");
-                        right.className = "nt-slot-picker-meta";
-                        right.textContent = existing ? `${existing.nickname}${isActive ? " (Active)" : ""}` : "Empty";
-                        btn.appendChild(left);
-                        btn.appendChild(right);
-                        btn.addEventListener("click", () => {
-                            i.get(this, In, "f").playUIClick();
-                            overlay.remove();
-                            if (existing) {
-                                i.get(this, On, "f").showConfirm(
-                                    `Overwrite Slot ${slotIdx + 1} ("${existing.nickname}")?\n\nThe current profile and local records in Slot ${slotIdx + 1} will be replaced.`,
-                                    i.get(this, zn, "f").get("Cancel"),
-                                    "Overwrite",
-                                    () => showSlotPicker(),
-                                    () => i.get(this, Wn, "m", he).call(this, slotIdx, "")
-                                );
-                            } else {
-                                i.get(this, Wn, "m", he).call(this, slotIdx, "");
-                            }
-                        });
-                        list.appendChild(btn);
-                    }
-                    box.appendChild(list);
-                    const cancelBtn = document.createElement("button");
-                    cancelBtn.type = "button";
-                    cancelBtn.className = "button nt-slot-picker-cancel";
-                    cancelBtn.textContent = i.get(this, zn, "f").get("Cancel");
-                    cancelBtn.addEventListener("click", () => {
-                        i.get(this, In, "f").playUIClick();
-                        overlay.remove();
-                        i.get(this, Wn, "m", t).call(this);
-                    });
-                    box.appendChild(cancelBtn);
-                    overlay.appendChild(box);
-                    uiRoot.appendChild(overlay);
-                };
-                showSlotPicker();
+                i.set(this, qn, null, "f"),
+                i.get(this, Wn, "m", he).call(this, "")
             }
             ),(t => {
                 i.get(this, qn, "f")?.dispose(),
