@@ -807,19 +807,35 @@ input[type="text"]:focus-visible,
     border-radius: 4px;
     background-color: var(--nt-accent);
     color: var(--nt-accent-ink);
-    font-size: 14px;
+    font-size: 17px;
     font-weight: bold;
     letter-spacing: 0.4px;
 }
 
-.nt-changelog-body {
+.nt-changelog-bullets {
     margin: 0;
-    padding: 0 14px 12px 34px;
-    font-size: 19px;
-    line-height: 1.38;
+    padding: 2px 18px 14px 44px;
+    list-style-type: disc;
+    font-family: inherit;
+    font-size: 23px;
+    font-weight: normal;
+    line-height: 1.35;
     color: var(--nt-text);
-    opacity: 0.92;
     font-style: normal;
+    text-align: left;
+}
+
+.nt-changelog-bullets > li {
+    margin-bottom: 6px;
+    padding-left: 4px;
+}
+
+.nt-changelog-bullets > li:last-child {
+    margin-bottom: 0;
+}
+
+.nt-changelog-bullets > li::marker {
+    color: var(--nt-accent-text);
 }
 
 /* Compact Popover Mode Toggle (Main Menu bottom bar) */
@@ -949,8 +965,9 @@ input[type="text"]:focus-visible,
     opacity: 0.9;
 }
 
-/* Main Menu bottom bar quick-toggle button & popover */
-.menu-ui > .button-bar > .nt-theme-bar-btn {
+/* Main Menu bottom bar quick-toggle buttons & popover */
+.menu-ui > .button-bar > .nt-theme-bar-btn,
+.menu-ui > .button-bar > .nt-restart-bar-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;

@@ -469,42 +469,103 @@
         menuUi.appendChild(popover);
     }
 
+    function ensureMenuBarRestartButton() {
+        const menuUi = document.querySelector(".menu-ui");
+        const bar = menuUi?.querySelector(":scope > .button-bar");
+        if (!menuUi || !bar || bar.querySelector("#nt-restart-bar-btn")) return;
+
+        const firstRight = bar.querySelector(".right");
+        if (!firstRight) return;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "nt-restart-bar-btn";
+        btn.className = "button nt-restart-bar-btn";
+        btn.title = "Reload NovaTrack cleanly";
+        btn.innerHTML = '<img class="button-icon" src="images/reset.svg" alt=""> ';
+        btn.appendChild(document.createTextNode("Restart"));
+
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            try {
+                if (document.documentElement) document.documentElement.style.height = "";
+                if (document.body) document.body.style.height = "";
+                window.scrollTo(0, 0);
+            } catch {
+                // Ignore cleanup errors before reload
+            }
+            window.location.reload();
+        });
+
+        bar.insertBefore(btn, firstRight);
+    }
+
     const CHANGELOG = [
         {
-            version: "v1.2.3",
+            version: "v1.2.4",
             latest: true,
-            summary:
-                "Added automatic personal-best record syncing right after importing an account — fetches best times across all official and built-in community tracks in rate-limit-friendly batches with a live progress toast while never overwriting faster local times.",
+            items: [
+                "Formatted the Settings Update Log into clean bullet points.",
+                "Matched Update Log text and version labels to native Settings font size and contrast.",
+                "Added a one-tap Restart button to the homescreen bottom bar for clean reloads (especially helpful on iPadOS web apps).",
+            ],
+        },
+        {
+            version: "v1.2.3",
+            latest: false,
+            items: [
+                "Added automatic personal-best record syncing right after importing an account.",
+                "Fetches best times across all official and built-in community tracks in rate-limit-friendly batches with a live progress toast.",
+                "Never overwrites faster local times with slower server records.",
+            ],
         },
         {
             version: "v1.2.2",
             latest: false,
-            summary:
-                "Fixed Editor minimap reference image upload so uploaded pictures render clearly behind track dots/grid (with a clear button); updated the Garage AI Design top-bar icon to monochrome white and tucked the AI Designer panel into the top-right corner; upgraded AI livery prompts for cohesive 60/30/10 motorsport designs; updated README credits for cwcinc and Kodub.",
+            items: [
+                "Fixed Editor minimap reference image upload so uploaded pictures render clearly behind track dots/grid (with a clear button).",
+                "Updated the Garage AI Design top-bar icon to monochrome white and tucked the AI Designer panel into the top-right corner.",
+                "Upgraded AI livery prompts for cohesive 60/30/10 motorsport designs.",
+                "Updated README credits for cwcinc and Kodub.",
+            ],
         },
         {
             version: "v1.2.1",
             latest: false,
-            summary:
-                "Fixed Editor Saved Schems delete mode (toggling Trash now highlights schems red and prompts to confirm deletion) and resized the oversized Trash & Saved Schems icons; fixed iPadOS Home Screen web app scale shrinking after switching apps; refined Garage Account Slot Replace flow and upgraded AI Car Designer to a top-bar button with Pattern, Rims, Exhaust, and anti-duplicate variations.",
+            items: [
+                "Fixed Editor Saved Schems delete mode — toggling Trash highlights schems red and prompts to confirm deletion.",
+                "Resized the oversized Trash & Saved Schems icons in the Editor picker.",
+                "Fixed iPadOS Home Screen web app scale shrinking after switching apps.",
+                "Refined Garage Account Slot Replace flow and upgraded AI Car Designer to a top-bar button with Pattern, Rims, Exhaust, and anti-duplicate variations.",
+            ],
         },
         {
             version: "v1.2.0",
             latest: false,
-            summary:
-                "Added the in-game Update Log; fixed Editor top toolbar truncation with smooth horizontal scrolling; repositioned the minimap to remove overlap; tinted the left block toolbar to match the active theme; aligned the Height controls; restored the Color Theme Switcher & Dark/Light toggle; standardized Settings font sizes.",
+            items: [
+                "Added the in-game Update Log at the bottom of Settings.",
+                "Fixed Editor top toolbar truncation with smooth horizontal scrolling and repositioned the minimap to remove overlap.",
+                "Tinted the left block toolbar to match the active theme and aligned the Height controls.",
+                "Restored the Color Theme Switcher & Dark/Light toggle and standardized Settings font sizes.",
+            ],
         },
         {
             version: "v1.1.0",
             latest: false,
-            summary:
-                "Removed the old CWCTrack background video and heavy unused media; introduced the warm gold-forward layered palette; fixed blank Map Picker thumbnails; blended category banner overlays; added the 6-preset Color Theme Switcher with custom hex picker and Dark/Light mode toggle.",
+            items: [
+                "Removed the old CWCTrack background video and heavy unused media.",
+                "Introduced the warm gold-forward layered palette and blended Map Picker category banner overlays.",
+                "Fixed blank Map Picker thumbnails.",
+                "Added the 6-preset Color Theme Switcher with custom hex picker and Dark/Light mode toggle.",
+            ],
         },
         {
             version: "v1.0.0",
             latest: false,
-            summary:
-                "Rebranded CWCTrack to NovaTrack; updated app icons, favicon, manifest, OG preview, and dynamically tinted NovaTrack logo; preserved credits to Kodub and cwcinc.",
+            items: [
+                "Rebranded CWCTrack to NovaTrack with updated app icons, favicon, manifest, OG preview, and dynamically tinted NovaTrack logo.",
+                "Preserved credits to Kodub and cwcinc.",
+            ],
         },
     ];
 
@@ -568,12 +629,16 @@
                 summary.appendChild(badge);
             }
 
-            const body = document.createElement("p");
-            body.className = "nt-changelog-body";
-            body.textContent = entry.summary;
+            const ul = document.createElement("ul");
+            ul.className = "nt-changelog-bullets";
+            for (const item of entry.items) {
+                const li = document.createElement("li");
+                li.textContent = item;
+                ul.appendChild(li);
+            }
 
             details.appendChild(summary);
-            details.appendChild(body);
+            details.appendChild(ul);
             list.appendChild(details);
         }
 
@@ -587,6 +652,7 @@
             ensureSettingsThemeSection();
             ensureSettingsUpdateLog();
             ensureMenuBarThemeButton();
+            ensureMenuBarRestartButton();
         } catch {
             // Keep observer alive if DOM is mid-transition
         }
