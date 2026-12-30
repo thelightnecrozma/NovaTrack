@@ -1,6 +1,6 @@
 {
   "name": "novatrack",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "main": "electron/main.js",
   "build": {
     "appId": "com.thelight.novatrack",

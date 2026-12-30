@@ -216,19 +216,23 @@
         const fpsEl = ui.querySelector(".debug-ui");
         if (!fpsEl) return;
 
-        const toolbarBar = ui.querySelector(".game-toolbar-ui > .button-container");
-        if (toolbarBar) {
-            if (fpsEl.parentNode !== toolbarBar) {
-                toolbarBar.appendChild(fpsEl);
-            } else if (toolbarBar.lastElementChild !== fpsEl) {
-                toolbarBar.appendChild(fpsEl);
-            }
+        // Keep .debug-ui directly under #ui so it never alters .game-toolbar-ui's slanted right edge
+        if (fpsEl.parentNode !== ui) {
+            ui.appendChild(fpsEl);
+        }
+
+        // .speedometer-ui is mounted ONLY while actively driving (both normal tracks AND Editor Test mode)
+        // and is removed on homescreen, Map Chooser, Garage, Editor build view, and Settings.
+        const speedo = ui.querySelector(".speedometer-ui");
+        if (speedo) {
+            const speedoAtTop = speedo.classList.contains("up") && !speedo.classList.contains("hidden");
             fpsEl.classList.remove("nt-fps-hidden");
+            fpsEl.classList.add("nt-fps-hud");
+            fpsEl.classList.toggle("nt-fps-top", speedoAtTop);
+            fpsEl.classList.toggle("nt-fps-bottom", !speedoAtTop);
         } else {
-            if (fpsEl.parentNode !== ui) {
-                ui.appendChild(fpsEl);
-            }
             fpsEl.classList.add("nt-fps-hidden");
+            fpsEl.classList.remove("nt-fps-hud", "nt-fps-top", "nt-fps-bottom");
         }
     }
 

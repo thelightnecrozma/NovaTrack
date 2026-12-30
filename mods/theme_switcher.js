@@ -502,8 +502,18 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.1",
+            version: "v1.5.2",
             latest: true,
+            items: [
+                "Moved Mods to a main homescreen button matching Play and Garage, and streamlined the Mods Manager into a clean selectable list + action bar.",
+                "Added standard PolyModLoader base-URL mod importing (automatically resolves manifest.json / version pointers as well as direct .js links).",
+                "Restored the bottom-left Exit / Minimap HUD bar's slanted right edge by positioning the FPS counter cleanly alongside the speedometer.",
+                "Enabled the FPS counter during Track Editor Test mode while keeping it hidden in build view and menus.",
+            ],
+        },
+        {
+            version: "v1.5.1",
+            latest: false,
             items: [
                 "Fixed a bug in Settings where Performance Mode (Auto / Balanced / High FPS / Ultra FPS) could not be selected cleanly without toggling Show FPS.",
                 "Decoupled Performance Mode and Show FPS UI updates so both apply immediately on the first tap and persist across reloads.",

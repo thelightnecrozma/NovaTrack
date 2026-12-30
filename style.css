@@ -2044,26 +2044,35 @@ input[type="text"]:focus-visible,
     display: none !important;
 }
 
-.game-toolbar-ui > .button-container > .debug-ui {
-    position: static !important;
-    inset: auto !important;
+#ui > .debug-ui.nt-fps-hud {
+    position: absolute !important;
+    left: auto !important;
+    right: calc(10px + var(--safe-area-horizontal)) !important;
+    z-index: 6;
     display: inline-flex;
     align-items: center;
-    margin-left: 8px;
-    padding: 0 14px;
-    height: 44px;
-    box-sizing: border-box;
-    border-radius: 6px;
+    padding: 5px 12px;
+    border-radius: 5px;
     background-color: var(--nt-panel);
     color: var(--nt-accent-text);
     font-family: ForcedSquare, Arial, sans-serif;
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1;
     white-space: nowrap;
     pointer-events: none;
     user-select: none;
-    box-shadow: inset 0 1px 0 var(--nt-inner-highlight);
-    vertical-align: middle;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 4px 12px var(--nt-shadow);
+    opacity: 0.92;
+}
+
+#ui > .debug-ui.nt-fps-hud.nt-fps-bottom {
+    top: auto !important;
+    bottom: 68px !important;
+}
+
+#ui > .debug-ui.nt-fps-hud.nt-fps-top {
+    bottom: auto !important;
+    top: 68px !important;
 }
 
 .settings-menu-ui > .container > .setting > .nt-perf-btn-wrapper {
@@ -2110,20 +2119,34 @@ input[type="text"]:focus-visible,
 }
 
 /* =========================================================
-   Mods Manager UI, Compatibility Badges & Mod Settings
+   Main Homescreen Mods Button & Sleek PMLCore-Style Manager
    ========================================================= */
-.menu-ui > .button-bar > .nt-mods-bar-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: 8px;
-    vertical-align: top;
+.menu-ui > .main-buttons-container {
+    flex-wrap: wrap;
+    padding: 0 12px;
+    box-sizing: border-box;
 }
 
-.nt-mods-btn-icon {
-    width: 22px;
-    height: 22px;
-    color: currentColor;
+.menu-ui .button-image.nt-mods-main-btn > .nt-mods-main-icon {
+    margin: 40px 40px 0 40px;
+    padding: 0;
+    width: 96px;
+    height: 96px;
+    color: var(--nt-text);
+    transition: transform 0.2s ease-in-out, color 0.15s ease;
+    pointer-events: none;
+}
+
+.menu-ui .button-image.nt-mods-main-btn:not(:disabled):hover > .nt-mods-main-icon,
+.menu-ui .button-image.nt-mods-main-btn:not(:disabled):focus-visible > .nt-mods-main-icon {
+    transform: translateY(-10px);
+    color: var(--nt-accent-text);
+}
+
+@media (hover: none) {
+    .menu-ui .button-image.nt-mods-main-btn:not(:disabled):hover > .nt-mods-main-icon {
+        transform: none;
+    }
 }
 
 .nt-mods-overlay {
@@ -2143,7 +2166,7 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mods-modal {
-    width: 720px;
+    width: 680px;
     max-width: calc(100% - 28px);
     max-height: calc(100% - 36px);
     display: flex;
@@ -2163,7 +2186,7 @@ input[type="text"]:focus-visible,
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
+    padding: 10px 16px;
     background-color: var(--nt-panel);
     box-shadow: inset 0 -1px 0 var(--nt-subtle-border);
 }
@@ -2183,42 +2206,61 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mods-body {
-    padding: 14px 16px;
+    padding: 12px 16px;
     overflow-y: auto;
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
 }
 
 .nt-mods-security {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px;
+    gap: 10px;
+    padding: 8px 12px;
     border-radius: 6px;
     background-color: var(--nt-accent-surface);
     border: 1px solid var(--nt-accent-border);
-    font-size: 16px;
-    line-height: 1.35;
+    font-size: 15px;
+    line-height: 1.3;
     color: var(--nt-text);
     font-style: normal;
 }
 
+.nt-pml-action-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: var(--nt-panel);
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight);
+}
+
 .nt-mods-import-row {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
     align-items: stretch;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: var(--nt-panel);
+    border: 1px solid var(--nt-accent-border);
+}
+
+.nt-mods-import-row.hidden {
+    display: none;
 }
 
 .nt-mods-url-input {
-    flex: 1 1 200px;
+    flex: 1 1 220px;
     min-width: 0;
-    padding: 8px 10px !important;
+    padding: 7px 10px !important;
     font-family: inherit !important;
-    font-size: 18px !important;
+    font-size: 17px !important;
     background-color: var(--nt-bg) !important;
     color: var(--nt-text) !important;
     font-style: normal !important;
@@ -2229,7 +2271,7 @@ input[type="text"]:focus-visible,
     padding: 6px 10px;
     border-radius: 6px;
     background-color: var(--nt-panel);
-    font-size: 17px;
+    font-size: 16px;
     color: var(--nt-accent-text);
     font-style: normal;
 }
@@ -2242,71 +2284,116 @@ input[type="text"]:focus-visible,
     display: none;
 }
 
-.nt-mods-list {
+.nt-pml-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 5px;
+    min-height: 150px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 6px;
+    background-color: var(--nt-bg);
+    border: 1px solid var(--nt-subtle-border);
 }
 
 .nt-mods-empty {
-    padding: 24px 12px;
+    padding: 36px 14px;
     text-align: center;
-    font-size: 19px;
-    color: var(--nt-text);
-    opacity: 0.78;
-    font-style: normal;
-}
-
-.nt-mod-card {
-    padding: 12px 14px;
-    border-radius: 8px;
-    background-color: var(--nt-panel);
-    border: 1px solid var(--nt-subtle-border);
-    box-shadow: inset 0 1px 0 var(--nt-inner-highlight);
-}
-
-.nt-mod-card.is-disabled {
-    opacity: 0.72;
-}
-
-.nt-mod-card-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.nt-mod-info {
-    flex: 1 1 260px;
-    text-align: left;
-}
-
-.nt-mod-name-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.nt-mod-name {
-    font-size: 22px;
-    color: var(--nt-text);
-}
-
-.nt-mod-ver {
-    font-size: 16px;
+    font-size: 18px;
     color: var(--nt-text);
     opacity: 0.75;
     font-style: normal;
 }
 
-.nt-mod-diag {
-    margin-top: 6px;
-    font-size: 15px;
-    line-height: 1.3;
+.nt-pml-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background-color: var(--nt-panel);
     color: var(--nt-text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.nt-pml-row:hover {
+    background-color: var(--nt-panel-elevated);
+}
+
+.nt-pml-row.selected {
+    background-color: var(--nt-accent-surface);
+    border-color: var(--nt-accent-border-strong);
+}
+
+.nt-pml-row.is-disabled {
+    opacity: 0.65;
+}
+
+.nt-pml-row-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+.nt-pml-order {
+    font-size: 15px;
+    color: var(--nt-accent-text);
     opacity: 0.85;
+    flex-shrink: 0;
+}
+
+.nt-pml-row-name {
+    font-size: 20px;
+    color: var(--nt-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nt-pml-row-ver {
+    font-size: 15px;
+    color: var(--nt-text);
+    opacity: 0.72;
+    flex-shrink: 0;
+    font-style: normal;
+}
+
+.nt-pml-info-strip {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background-color: var(--nt-panel);
+    border: 1px solid var(--nt-subtle-border);
+    text-align: left;
+}
+
+.nt-pml-info-strip.hidden {
+    display: none;
+}
+
+.nt-pml-info-meta {
+    font-size: 15px;
+    color: var(--nt-text);
+    opacity: 0.86;
+    font-style: normal;
+    word-break: break-all;
+}
+
+.nt-pml-info-diag {
+    margin-top: 4px;
+    font-size: 14px;
+    color: #f59e0b;
     font-style: normal;
 }
 
@@ -2317,6 +2404,7 @@ input[type="text"]:focus-visible,
     font-size: 14px;
     font-weight: bold;
     font-style: normal;
+    flex-shrink: 0;
 }
 
 .nt-mod-badge.ready {
@@ -2346,17 +2434,14 @@ input[type="text"]:focus-visible,
     opacity: 0.75;
 }
 
-.nt-mod-controls {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
 .nt-mods-small-btn {
     padding: 6px 12px !important;
     font-size: 17px !important;
     white-space: nowrap;
+}
+
+.nt-mods-small-btn.hidden {
+    display: none;
 }
 
 .nt-mods-icon-btn {
@@ -2370,25 +2455,31 @@ input[type="text"]:focus-visible,
     color: var(--nt-accent-text) !important;
 }
 
-.nt-mods-danger:hover {
+.nt-mods-danger:not(:disabled):hover {
     background-color: rgba(220, 38, 38, 0.88) !important;
     color: #ffffff !important;
 }
 
-.nt-mods-primary {
-    padding: 8px 18px !important;
-    font-size: 20px !important;
+.nt-mods-primary,
+.nt-mods-primary-sm {
     background-color: var(--nt-accent) !important;
     color: var(--nt-accent-ink) !important;
     font-weight: bold;
 }
 
-.nt-mods-primary::after {
+.nt-mods-primary {
+    padding: 8px 18px !important;
+    font-size: 20px !important;
+}
+
+.nt-mods-primary::after,
+.nt-mods-primary-sm::after {
     background-color: var(--nt-accent-hover) !important;
     border-bottom: none !important;
 }
 
-.nt-mods-primary:hover {
+.nt-mods-primary:hover,
+.nt-mods-primary-sm:hover {
     color: var(--nt-accent-ink) !important;
     filter: brightness(1.06);
 }
@@ -2399,9 +2490,16 @@ input[type="text"]:focus-visible,
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
-    padding: 12px 16px;
+    padding: 10px 16px;
     background-color: var(--nt-panel);
     box-shadow: inset 0 1px 0 var(--nt-subtle-border);
+}
+
+.nt-mods-footer-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
 .nt-adapt-body {
