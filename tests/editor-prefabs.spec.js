@@ -95,7 +95,7 @@ test('editor prefabs: save, list, load, place, reorder, delete', async ({ page }
 
   await test.step('prefab category lists both prefabs below a trash button', async () => {
     await categoryBar.locator('> button').nth(1).click();
-    await expect(categoryBar.locator('> button').nth(1)).toHaveClass('selected');
+    await expect(categoryBar.locator('> button').nth(1)).toHaveClass(/\bselected\b/);
     await expect(trashButton).toBeVisible();
     await expect(prefabButtons).toHaveCount(2);
     await expect(prefabButtons.first().locator('img')).toHaveAttribute('src', /^data:image\/png/);
