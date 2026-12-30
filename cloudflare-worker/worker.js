@@ -395,6 +395,142 @@ async function handleFetchPaste(reqUrl, allowedOrigin) {
     }
 }
 
+const ADAPT_MAX_CODE_BYTES = 48 * 1024; // 48 KB max mod source
+const ADAPT_MAX_DIAG_CHARS = 4000;
+
+const ADAPT_SYSTEM_PROMPT = [
+    "You are an expert JavaScript mod adapter for NovaTrack (a PolyTrack 0.6.1 web mod).",
+    "Refactor the provided PolyModLoader / PolyTrack mod so it runs cleanly on NovaTrack's clean-room compatibility shim.",
+    "Available globals in NovaTrack:",
+    "- PolyMod base class with modID, modName, modVersion, modAuthor, init(pml), postInit(), onGameLoad()",
+    "- polyModLoader API: registerSetting(label, id, SettingType.BOOL|SettingType.SLIDER, defaultVal, {min,max,step}), getSetting(id), setSetting(id, val), registerKeybind(name, id, 'keydown', code, secondCode, cb), showToast(msg, isError), showPopup(title, msg), registerFuncMixin(path, MixinType.HEAD|TAIL|OVERRIDE, accessors, fn), registerClassMixin(...)",
+    "- Standard browser DOM APIs (document, MutationObserver, localStorage) for UI/HUD features.",
+    "Strict rules:",
+    "- NEVER include WASM physics patches (PATCH_I32, registerSimWorker*, polytrack_physics.wasm, WebAssembly.instantiate). Remove them and note this in warnings.",
+    "- Replace broken token-rewrite mixins (INSERT/REPLACEBETWEEN/REMOVEBETWEEN) or missing internal targets with clean DOM/event-based hooks or safe HEAD/TAIL/OVERRIDE mixins where possible.",
+    "- Return ONLY a single valid JSON object with NO markdown fences or extra commentary:",
+    '{"adaptedCode":"full refactored JS source","changesSummary":"Concise summary of what was changed","warnings":["Any remaining limitations or removed physics patches"]}',
+].join("\n");
+
+async function handleAdaptMod(request, env, allowedOrigin) {
+    let body;
+    try {
+        body = await request.json();
+    } catch {
+        return jsonResponse({ error: "Invalid JSON body" }, 400, allowedOrigin);
+    }
+
+    const code = typeof body?.code === "string" ? body.code : "";
+    const modName = typeof body?.modName === "string" ? body.modName.trim().slice(0, 80) : "Custom Mod";
+    const diagnostics =
+        typeof body?.diagnostics === "string"
+            ? body.diagnostics.trim().slice(0, ADAPT_MAX_DIAG_CHARS)
+            : "";
+
+    if (!code.trim()) {
+        return jsonResponse({ error: "Mod source code is required" }, 400, allowedOrigin);
+    }
+    if (new TextEncoder().encode(code).byteLength > ADAPT_MAX_CODE_BYTES) {
+        return jsonResponse(
+            { error: "Mod source code is too large for AI Adapt (max 48 KB)" },
+            413,
+            allowedOrigin
+        );
+    }
+
+    const userPrompt = [
+        `Mod Name: ${modName}`,
+        diagnostics ? `Compatibility Diagnostics:\n${diagnostics}` : "Compatibility Diagnostics: General compatibility refactor requested.",
+        `Original Mod Source:\n${code}`,
+    ].join("\n\n");
+
+    let parsed = null;
+    let provider = null;
+
+    if (env?.GEMINI_API_KEY) {
+        provider = "gemini";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+            env.GEMINI_API_KEY
+        )}`;
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                systemInstruction: { parts: [{ text: ADAPT_SYSTEM_PROMPT }] },
+                contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    temperature: 0.3,
+                    maxOutputTokens: 4096,
+                },
+            }),
+        });
+        if (!res.ok) {
+            let errDetail = "";
+            try {
+                const errJson = await res.json();
+                errDetail = errJson?.error?.message ? `: ${errJson.error.message}` : "";
+            } catch {}
+            throw new Error(`Gemini API error (HTTP ${res.status})${errDetail}`);
+        }
+        const payload = await res.json();
+        const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        parsed = extractJsonObject(text);
+    } else if (env?.AI) {
+        provider = "workers-ai";
+        const response = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
+            messages: [
+                { role: "system", content: ADAPT_SYSTEM_PROMPT },
+                { role: "user", content: userPrompt },
+            ],
+            temperature: 0.3,
+            max_tokens: 2048,
+        });
+        const raw =
+            typeof response === "string"
+                ? response
+                : response?.response ?? response?.choices?.[0]?.message?.content ?? "";
+        parsed = extractJsonObject(raw);
+    } else {
+        return jsonResponse(
+            { error: "Worker not configured: set GEMINI_API_KEY secret or bind Workers AI (AI)." },
+            500,
+            allowedOrigin
+        );
+    }
+
+    if (!parsed || typeof parsed.adaptedCode !== "string" || !parsed.adaptedCode.trim()) {
+        return jsonResponse(
+            { error: "AI could not produce a valid adapted mod. Try again or simplify the mod." },
+            502,
+            allowedOrigin,
+            provider
+        );
+    }
+
+    const changesSummary =
+        typeof parsed.changesSummary === "string" && parsed.changesSummary.trim()
+            ? parsed.changesSummary.trim().slice(0, 600)
+            : "Adapted mod for NovaTrack's PolyMod compatibility shim.";
+    const warnings = Array.isArray(parsed.warnings)
+        ? parsed.warnings
+              .filter((w) => typeof w === "string" && w.trim())
+              .map((w) => w.trim().slice(0, 240))
+              .slice(0, 8)
+        : [];
+
+    return jsonResponse(
+        {
+            adaptedCode: parsed.adaptedCode,
+            changesSummary,
+            warnings,
+        },
+        200,
+        allowedOrigin,
+        provider
+    );
+}
+
 export default {
     async fetch(request, env) {
         const origin = request.headers.get("Origin");
@@ -418,6 +554,10 @@ export default {
             const reqUrl = new URL(request.url);
             if (request.method === "GET" && reqUrl.pathname === "/fetch-paste") {
                 return await handleFetchPaste(reqUrl, allowedOrigin);
+            }
+
+            if (request.method === "POST" && reqUrl.pathname === "/adapt-mod") {
+                return await handleAdaptMod(request, env, allowedOrigin);
             }
 
             if (request.method !== "POST") {

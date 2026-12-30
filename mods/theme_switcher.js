@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.4.0",
+            version: "v1.5.0",
             latest: true,
+            items: [
+                "Added the Mods Manager (accessible from the homescreen bottom bar and Settings) with local .js upload, URL import, enable/disable, load-order priority, and Clear All / Safe Mode (?safemode=1) recovery.",
+                "Built a clean-room PolyMod compatibility shim supporting PolyMod lifecycle hooks, Mod Settings, Keybinds, Toasts, safe JS mixins with diagnostics, and automatic WASM physics patch blocking.",
+                "Added optional AI Adapt support (/adapt-mod) to refactor incompatible mods with a review confirmation dialog before saving.",
+            ],
+        },
+        {
+            version: "v1.4.0",
+            latest: false,
             items: [
                 "Relocated the FPS counter into the bottom-left in-track HUD bar right after Minimap so it never overlaps Exit or touch controls, and hid it on menus.",
                 "Added a Show FPS toggle in Settings (synced with the keyboard shortcut) and throttled FPS text updates to 500ms.",
