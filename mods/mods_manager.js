@@ -751,13 +751,50 @@
                 }
                 const cleanedCode = String(data?.adaptedCode || "")
                     .trim()
-                    .replace(/^```(?:js|javascript|mjs|ts)?\s*\r?\n/i, "")
+                    .replace(/^```(?:js|javascript|mjs|ts|json)?\s*\r?\n/i, "")
                     .replace(/\r?\n?```\s*$/, "")
                     .trim();
                 if (!cleanedCode) {
                     throw new Error("AI Adapt validation failed: adapted code was empty.");
                 }
-                const cleanedData = { ...data, adaptedCode: cleanedCode };
+                const sanitizeClientSummary = (rawSum) => {
+                    const fallback = "Adapted mod for NovaTrack's PolyMod compatibility shim.";
+                    if (typeof rawSum !== "string") return fallback;
+                    const s = rawSum.replace(/```[\s\S]*?```/g, "").replace(/```[^\n]*/g, "").trim();
+                    if (!s || /^\s*[\{\[]/.test(s) || /"adaptedCode"\s*:/.test(s) || /"changesSummary"\s*:/.test(s)) {
+                        try {
+                            const parsedObj = JSON.parse(s);
+                            if (typeof parsedObj?.changesSummary === "string" && parsedObj.changesSummary.trim()) {
+                                return parsedObj.changesSummary.trim();
+                            }
+                        } catch {}
+                        return fallback;
+                    }
+                    return s;
+                };
+                const originalHadWasm =
+                    /\b(?:PATCH_I32|PATCH_F32|registerPhysicsMixin|registerSimWorker\w*|registerWasm\w*)\b|polytrack_physics\.wasm|\bWebAssembly\.(?:instantiate|compile)/i.test(
+                        String(mod.code || "")
+                    );
+                const filteredWarnings = Array.isArray(data?.warnings)
+                    ? data.warnings
+                          .map((w) => String(w || "").trim())
+                          .filter(Boolean)
+                          .filter((w) => !/omitted closing code fence/i.test(w))
+                          .filter(
+                              (w) =>
+                                  originalHadWasm ||
+                                  !/\b(?:wasm|patch_i32|patch_f32|registersimworker\w*|registerphysicsmixin|polytrack_physics|webassembly|physics\s+patch)/i.test(
+                                      w
+                                  )
+                          )
+                    : [];
+                const cleanedData = {
+                    ...data,
+                    adaptedCode: cleanedCode,
+                    changesSummary: sanitizeClientSummary(data?.changesSummary),
+                    warnings: filteredWarnings,
+                };
                 statusLine.classList.add("hidden");
                 showAiAdaptConfirm(mod, cleanedData, (adaptedCode) => {
                     const updated = loader.getModsRegistry();

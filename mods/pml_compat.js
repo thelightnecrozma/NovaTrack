@@ -647,11 +647,17 @@
                 }
             }
             const hasPolyModExport =
-                Boolean(exportedVarName) || /\bexport\s+(?:const|let|var)\s+polyMod\b/.test(rawCode);
+                Boolean(exportedVarName) ||
+                /\bexport\s+(?:const|let|var)\s+polyMod\b/.test(rawCode) ||
+                /\b(?:const|let|var)\s+polyMod\b/.test(rawCode);
             let transformed = rawCode
                 .replace(/^\s*import\s+[\s\S]*?from\s+["'][^"']+["'];?/gm, "")
+                .replace(/^\s*import\s+["'][^"']+["'];?/gm, "")
                 .replace(/\bexport\s*\{[^}]*\}\s*;?/g, "")
                 .replace(/\bexport\s+default\s+/g, "return ")
+                // Rewrite all `export let/const/var polyMod` and bare `let/const polyMod` to `var polyMod`
+                // so duplicate declarations in strict mode never throw "Cannot declare a let variable twice: 'polyMod'".
+                .replace(/\b(?:export\s+)?(?:const|let|var)\s+polyMod\b/g, "var polyMod")
                 .replace(/\bexport\s+(class|function|const|let|var)\s+/g, "$1 ");
 
             if (hasPolyModExport) {
@@ -664,7 +670,7 @@
                 "MixinType",
                 "SettingType",
                 "polyModLoader",
-                `"use strict";\n${transformed}`
+                `"use strict";\nreturn (function () {\n${transformed}\n})();`
             );
             const result = factory(PolyMod, MixinType, SettingType, this);
             if (typeof result === "function") return new result();

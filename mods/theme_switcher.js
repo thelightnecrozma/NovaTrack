@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.5",
+            version: "v1.5.6",
             latest: true,
+            items: [
+                "Fixed 'Cannot declare a let variable twice: polyMod' errors in the PolyMod loader by isolating mod evaluation and rewriting duplicate polyMod declarations cleanly.",
+                "Fixed raw JSON leaking into the AI Adapt Changes Summary and auto-stripped unclosed markdown code fences silently.",
+                "Eliminated false-positive WASM physics patch warnings in AI Adapt unless the original mod actually contained WASM physics tokens.",
+            ],
+        },
+        {
+            version: "v1.5.5",
+            latest: false,
             items: [
                 "Fixed 'Attempted to assign to readonly property' errors in the PolyMod compatibility shim on iPadOS Safari by making all PolyMod fields writable (plus setLoaded) and guarding property writes on external mod instances.",
                 "Improved AI Adapt output parsing to strip markdown code fences and surrounding prose, accept export let/const/named polyMod exports, increase token limits, and report specific validation reasons on failure.",

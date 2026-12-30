@@ -406,23 +406,105 @@ const ADAPT_SYSTEM_PROMPT = [
     "- polyModLoader API: registerSetting(label, id, SettingType.BOOL|SettingType.SLIDER, defaultVal, {min,max,step}), getSetting(id), setSetting(id, val), registerKeybind(name, id, 'keydown', code, secondCode, cb), showToast(msg, isError), showPopup(title, msg), registerFuncMixin(path, MixinType.HEAD|TAIL|OVERRIDE, accessors, fn), registerClassMixin(...)",
     "- Standard browser DOM APIs (document, MutationObserver, localStorage) for UI/HUD features.",
     "Strict rules:",
-    "- NEVER include WASM physics patches (PATCH_I32, registerSimWorker*, polytrack_physics.wasm, WebAssembly.instantiate). Remove them and note this in warnings.",
+    "- NEVER include WASM physics patches (PATCH_I32, registerSimWorker*, polytrack_physics.wasm, WebAssembly.instantiate). Only mention removing them in warnings if the original mod source actually contained them.",
     "- Replace broken token-rewrite mixins (INSERT/REPLACEBETWEEN/REMOVEBETWEEN) or missing internal targets with clean DOM/event-based hooks or safe HEAD/TAIL/OVERRIDE mixins where possible.",
-    "- Export the mod using `export const polyMod = new MyMod();`, `export let polyMod = new MyMod();`, `export { polyMod };`, or `export default new MyMod();`.",
-    "- Return ONLY a single valid JSON object with NO markdown fences or extra commentary:",
-    '{"adaptedCode":"full refactored JS source","changesSummary":"Concise summary of what was changed","warnings":["Any remaining limitations or removed physics patches"]}',
+    "- Declare and export `polyMod` ONLY ONCE (e.g. `export const polyMod = new MyMod();` or `const polyMod = new MyMod(); export { polyMod };`). Never declare `polyMod` twice.",
+    "- Return ONLY a single valid JSON object with NO markdown fences or extra commentary (use an empty array [] for warnings if none apply):",
+    '{"adaptedCode":"full refactored JS source","changesSummary":"Concise 1-2 sentence human-readable summary","warnings":[]}',
 ].join("\n");
+
+const DEFAULT_ADAPT_SUMMARY = "Adapted mod for NovaTrack's PolyMod compatibility shim.";
+const ORIGINAL_WASM_TOKEN_RE =
+    /\b(?:PATCH_I32|PATCH_F32|registerPhysicsMixin|registerSimWorker\w*|registerWasm\w*)\b|polytrack_physics\.wasm|\bWebAssembly\.(?:instantiate|compile)/i;
+const FALSE_WASM_WARNING_RE =
+    /\b(?:wasm|patch_i32|patch_f32|registersimworker\w*|registerphysicsmixin|polytrack_physics|webassembly|physics\s+patch)/i;
 
 function stripCodeFences(str) {
     if (typeof str !== "string") return "";
     let s = str.trim();
     const fenceMatch = s.match(/^```(?:js|javascript|mjs|ts|json)?\s*\r?\n([\s\S]*?)\r?\n?```$/i);
     if (fenceMatch) return fenceMatch[1].trim();
-    if (/^```(?:js|javascript|mjs|ts)?\s*\r?\n/i.test(s)) {
-        s = s.replace(/^```(?:js|javascript|mjs|ts)?\s*\r?\n/i, "");
-        s = s.replace(/\r?\n?```\s*$/, "");
+    if (/^```(?:js|javascript|mjs|ts|json)?\s*\r?\n/i.test(s)) {
+        s = s.replace(/^```(?:js|javascript|mjs|ts|json)?\s*\r?\n/i, "");
     }
+    s = s.replace(/\r?\n?```\s*$/, "");
     return s.trim();
+}
+
+function decodeJsonStringLiteral(escaped) {
+    try {
+        return JSON.parse(`"${escaped}"`);
+    } catch {
+        return escaped
+            .replace(/\\n/g, "\n")
+            .replace(/\\r/g, "\r")
+            .replace(/\\t/g, "\t")
+            .replace(/\\"/g, '"')
+            .replace(/\\\\/g, "\\");
+    }
+}
+
+function extractPartialJsonFields(raw) {
+    const cleaned = stripCodeFences(raw);
+    const codeMatch = cleaned.match(/"adaptedCode"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/);
+    if (!codeMatch) return null;
+
+    const adaptedCode = decodeJsonStringLiteral(codeMatch[1]);
+    const summaryMatch = cleaned.match(/"changesSummary"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/);
+    const changesSummary = summaryMatch ? decodeJsonStringLiteral(summaryMatch[1]) : "";
+
+    let warnings = [];
+    const warnMatch = cleaned.match(/"warnings"\s*:\s*(\[[\s\S]*?\])/);
+    if (warnMatch) {
+        try {
+            const arr = JSON.parse(warnMatch[1]);
+            if (Array.isArray(arr)) warnings = arr;
+        } catch {}
+    }
+
+    return { adaptedCode, changesSummary, warnings };
+}
+
+function sanitizeChangesSummary(rawSummary) {
+    if (typeof rawSummary !== "string") return DEFAULT_ADAPT_SUMMARY;
+    let s = rawSummary.replace(/```[\s\S]*?```/g, "").replace(/```[^\n]*/g, "").trim();
+    if (!s) return DEFAULT_ADAPT_SUMMARY;
+
+    // Never allow raw JSON or escaped code to leak into Changes Summary
+    if (
+        /^\s*[\{\[]/.test(s) ||
+        /"adaptedCode"\s*:/.test(s) ||
+        /"changesSummary"\s*:/.test(s) ||
+        /\\n|\\t|\\"/.test(s)
+    ) {
+        const inner = s.match(/"changesSummary"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/);
+        if (inner) {
+            const decoded = decodeJsonStringLiteral(inner[1]).trim();
+            if (decoded && !/^\s*[\{\[]/.test(decoded) && !/"adaptedCode"\s*:/.test(decoded)) {
+                return decoded.slice(0, 600);
+            }
+        }
+        return DEFAULT_ADAPT_SUMMARY;
+    }
+
+    s = s.replace(/\s+/g, " ").trim();
+    return s ? s.slice(0, 600) : DEFAULT_ADAPT_SUMMARY;
+}
+
+function sanitizeWarnings(warnings, originalCode) {
+    if (!Array.isArray(warnings)) return [];
+    const originalHadWasm = ORIGINAL_WASM_TOKEN_RE.test(String(originalCode || ""));
+    const cleaned = [];
+    for (const item of warnings) {
+        if (typeof item !== "string") continue;
+        const w = item.trim().slice(0, 240);
+        if (!w) continue;
+        if (/omitted closing code fence/i.test(w)) continue;
+        if (!originalHadWasm && FALSE_WASM_WARNING_RE.test(w)) continue;
+        if (!cleaned.includes(w)) cleaned.push(w);
+        if (cleaned.length >= 8) break;
+    }
+    return cleaned;
 }
 
 function validateAdaptedJs(code) {
@@ -454,32 +536,27 @@ function validateAdaptedJs(code) {
     return { ok: true, code: cleaned };
 }
 
-function parseAdaptedModOutput(raw) {
+function parseAdaptedModOutput(raw, originalCode = "") {
     if (typeof raw !== "string" || !raw.trim()) {
         return { ok: false, reason: "AI returned empty output" };
     }
 
-    // 1. Standard JSON response
-    const jsonObj = extractJsonObject(raw);
+    let lastReason = "response was not valid JSON or JavaScript code";
+
+    // 1. Standard JSON response (including JSON wrapped in ```json ... ``` or unclosed ```json)
+    const unfenced = stripCodeFences(raw);
+    const jsonObj = extractJsonObject(unfenced) || extractJsonObject(raw) || extractPartialJsonFields(raw);
     if (jsonObj && typeof jsonObj.adaptedCode === "string" && jsonObj.adaptedCode.trim()) {
         const check = validateAdaptedJs(jsonObj.adaptedCode);
         if (check.ok) {
             return {
                 ok: true,
                 adaptedCode: check.code,
-                changesSummary:
-                    typeof jsonObj.changesSummary === "string" && jsonObj.changesSummary.trim()
-                        ? jsonObj.changesSummary.trim().slice(0, 600)
-                        : "Adapted mod for NovaTrack's PolyMod compatibility shim.",
-                warnings: Array.isArray(jsonObj.warnings)
-                    ? jsonObj.warnings
-                          .filter((w) => typeof w === "string" && w.trim())
-                          .map((w) => w.trim().slice(0, 240))
-                          .slice(0, 8)
-                    : [],
+                changesSummary: sanitizeChangesSummary(jsonObj.changesSummary),
+                warnings: sanitizeWarnings(jsonObj.warnings, originalCode),
             };
         }
-        return { ok: false, reason: check.reason };
+        lastReason = check.reason;
     }
 
     // 2. Fenced JavaScript code block(s) with optional surrounding prose
@@ -493,32 +570,31 @@ function parseAdaptedModOutput(raw) {
     if (bestBlock) {
         const check = validateAdaptedJs(bestBlock);
         if (check.ok) {
-            const prose = raw.replace(fenceRe, "").replace(/\s+/g, " ").trim();
+            const prose = raw.replace(fenceRe, "").trim();
             return {
                 ok: true,
                 adaptedCode: check.code,
-                changesSummary: prose
-                    ? prose.slice(0, 600)
-                    : "Adapted mod for NovaTrack's PolyMod compatibility shim.",
+                changesSummary: sanitizeChangesSummary(prose),
                 warnings: [],
             };
         }
-        return { ok: false, reason: check.reason };
+        lastReason = check.reason;
     }
 
-    // 3. Unclosed markdown code fence (e.g. truncated response)
+    // 3. Unclosed markdown code fence — auto-close & strip silently before validating
     const openFence = raw.match(/```(?:js|javascript|mjs|ts)?\s*\r?\n([\s\S]+)$/i);
     if (openFence) {
         const check = validateAdaptedJs(openFence[1]);
         if (check.ok) {
+            const leadingProse = raw.slice(0, openFence.index).trim();
             return {
                 ok: true,
                 adaptedCode: check.code,
-                changesSummary: "Adapted mod for NovaTrack's PolyMod compatibility shim.",
-                warnings: ["AI output omitted closing code fence; verify before running."],
+                changesSummary: sanitizeChangesSummary(leadingProse),
+                warnings: [],
             };
         }
-        return { ok: false, reason: check.reason };
+        lastReason = check.reason;
     }
 
     // 4. Raw JS with possible leading/trailing explanation text
@@ -534,20 +610,18 @@ function parseAdaptedModOutput(raw) {
         const candidate = lines.slice(startIdx, endIdx + 1).join("\n").trim();
         const check = validateAdaptedJs(candidate);
         if (check.ok) {
-            const leadingProse = lines.slice(0, startIdx).join(" ").replace(/\s+/g, " ").trim();
+            const leadingProse = lines.slice(0, startIdx).join(" ").trim();
             return {
                 ok: true,
                 adaptedCode: check.code,
-                changesSummary: leadingProse
-                    ? leadingProse.slice(0, 600)
-                    : "Adapted mod for NovaTrack's PolyMod compatibility shim.",
+                changesSummary: sanitizeChangesSummary(leadingProse),
                 warnings: [],
             };
         }
-        return { ok: false, reason: check.reason };
+        lastReason = check.reason;
     }
 
-    return { ok: false, reason: "response was not valid JSON or JavaScript code" };
+    return { ok: false, reason: lastReason };
 }
 
 async function handleAdaptMod(request, env, allowedOrigin) {
@@ -635,7 +709,7 @@ async function handleAdaptMod(request, env, allowedOrigin) {
         );
     }
 
-    const parsed = parseAdaptedModOutput(rawOutput);
+    const parsed = parseAdaptedModOutput(rawOutput, code);
     if (!parsed.ok) {
         return jsonResponse(
             {
