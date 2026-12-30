@@ -502,8 +502,16 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.0",
+            version: "v1.5.1",
             latest: true,
+            items: [
+                "Fixed a bug in Settings where Performance Mode (Auto / Balanced / High FPS / Ultra FPS) could not be selected cleanly without toggling Show FPS.",
+                "Decoupled Performance Mode and Show FPS UI updates so both apply immediately on the first tap and persist across reloads.",
+            ],
+        },
+        {
+            version: "v1.5.0",
+            latest: false,
             items: [
                 "Added the Mods Manager (accessible from the homescreen bottom bar and Settings) with local .js upload, URL import, enable/disable, load-order priority, and Clear All / Safe Mode (?safemode=1) recovery.",
                 "Built a clean-room PolyMod compatibility shim supporting PolyMod lifecycle hooks, Mod Settings, Keybinds, Toasts, safe JS mixins with diagnostics, and automatic WASM physics patch blocking.",

@@ -71,6 +71,26 @@
         }
     }
 
+    function updatePerfModeUI() {
+        const perfRow = document.getElementById("nt-settings-perf-row");
+        if (!perfRow) return;
+        perfRow.querySelectorAll("button[data-perf-mode]").forEach((btn) => {
+            btn.classList.toggle("selected", btn.dataset.perfMode === currentPerfMode);
+        });
+    }
+
+    function updateShowFpsUI() {
+        const fpsRow = document.getElementById("nt-settings-fps-row");
+        if (!fpsRow) return;
+        const enabled = window.__ntPerfDeps?.fpsCounter
+            ? window.__ntPerfDeps.fpsCounter.isVisible()
+            : getSavedShowFps();
+        fpsRow.querySelectorAll("button[data-fps-val]").forEach((btn) => {
+            const isOn = btn.dataset.fpsVal === "true";
+            btn.classList.toggle("selected", isOn === enabled);
+        });
+    }
+
     function applyPerformanceMode(mode, fromUserClick = false) {
         const prevMode = currentPerfMode;
         currentPerfMode = PERF_PRESETS.some((p) => p.id === mode) ? mode : "auto";
@@ -78,71 +98,83 @@
             localStorage.setItem(PERF_MODE_KEY, currentPerfMode);
         } catch {}
         applyPerfAttribute(currentPerfMode);
+        // Update Performance Mode UI state immediately regardless of anything else
+        updatePerfModeUI();
 
         const deps = window.__ntPerfDeps;
         if (!deps || !deps.settingsManager || !deps.settingTypes) {
-            updateSettingsControlStates();
             return;
         }
 
         const { settingsManager, settingTypes: ST, track } = deps;
 
-        // Snapshot normal graphics settings before overriding from "auto"
-        if (fromUserClick && prevMode === "auto" && currentPerfMode !== "auto") {
-            snapshotCurrentGraphics(settingsManager, ST);
-        }
-
-        const applyMap = (map) => {
-            for (const [key, val] of Object.entries(map)) {
-                if (ST[key] != null && val != null) {
-                    settingsManager.setSetting(ST[key], String(val));
-                }
+        try {
+            // Snapshot normal graphics settings before overriding from "auto"
+            if (fromUserClick && prevMode === "auto" && currentPerfMode !== "auto") {
+                snapshotCurrentGraphics(settingsManager, ST);
             }
-        };
 
-        if (currentPerfMode === "auto") {
-            if (fromUserClick) {
-                const snap = loadSavedGraphicsSnapshot() || {
-                    ShadowQuality: "2",
-                    CloudsEnabled: "true",
+            const applyMap = (map) => {
+                const pairs = [];
+                for (const [key, val] of Object.entries(map)) {
+                    if (ST[key] != null && val != null) {
+                        pairs.push([ST[key], String(val)]);
+                    }
+                }
+                if (pairs.length > 0 && typeof settingsManager.updateSettings === "function") {
+                    settingsManager.updateSettings(pairs);
+                    if (typeof settingsManager.saveSettings === "function") {
+                        settingsManager.saveSettings();
+                    }
+                }
+            };
+
+            if (currentPerfMode === "auto") {
+                if (fromUserClick) {
+                    const snap = loadSavedGraphicsSnapshot() || {
+                        ShadowQuality: "2",
+                        CloudsEnabled: "true",
+                        ParticlesEnabled: "true",
+                        SkidmarksEnabled: "true",
+                        FogEnabled: "true",
+                        RenderScale: "1",
+                        ScreenPixelDensity: "true",
+                    };
+                    applyMap(snap);
+                }
+            } else if (currentPerfMode === "balanced") {
+                applyMap({
+                    ScreenPixelDensity: "false",
+                    RenderScale: "1",
+                    ShadowQuality: "1",
+                    CloudsEnabled: "false",
                     ParticlesEnabled: "true",
                     SkidmarksEnabled: "true",
                     FogEnabled: "true",
+                });
+            } else if (currentPerfMode === "high") {
+                applyMap({
+                    ScreenPixelDensity: "false",
                     RenderScale: "1",
-                    ScreenPixelDensity: "true",
-                };
-                applyMap(snap);
+                    ShadowQuality: "0",
+                    CloudsEnabled: "false",
+                    ParticlesEnabled: "false",
+                    SkidmarksEnabled: "false",
+                    FogEnabled: "false",
+                });
+            } else if (currentPerfMode === "ultra") {
+                applyMap({
+                    ScreenPixelDensity: "false",
+                    RenderScale: "0.75",
+                    ShadowQuality: "0",
+                    CloudsEnabled: "false",
+                    ParticlesEnabled: "false",
+                    SkidmarksEnabled: "false",
+                    FogEnabled: "false",
+                });
             }
-        } else if (currentPerfMode === "balanced") {
-            applyMap({
-                ScreenPixelDensity: "false",
-                RenderScale: "1",
-                ShadowQuality: "1",
-                CloudsEnabled: "false",
-                ParticlesEnabled: "true",
-                SkidmarksEnabled: "true",
-                FogEnabled: "true",
-            });
-        } else if (currentPerfMode === "high") {
-            applyMap({
-                ScreenPixelDensity: "false",
-                RenderScale: "1",
-                ShadowQuality: "0",
-                CloudsEnabled: "false",
-                ParticlesEnabled: "false",
-                SkidmarksEnabled: "false",
-                FogEnabled: "false",
-            });
-        } else if (currentPerfMode === "ultra") {
-            applyMap({
-                ScreenPixelDensity: "false",
-                RenderScale: "0.75",
-                ShadowQuality: "0",
-                CloudsEnabled: "false",
-                ParticlesEnabled: "false",
-                SkidmarksEnabled: "false",
-                FogEnabled: "false",
-            });
+        } catch (err) {
+            console.warn("NovaTrack Performance Mode update warning:", err);
         }
 
         try {
@@ -157,7 +189,7 @@
             window.dispatchEvent(new Event("resize"));
         } catch {}
 
-        updateSettingsControlStates();
+        updatePerfModeUI();
     }
 
     function setShowFps(enabled) {
@@ -175,7 +207,7 @@
             }
         }
         syncFpsPlacement();
-        updateSettingsControlStates();
+        updateShowFpsUI();
     }
 
     function syncFpsPlacement() {
@@ -200,26 +232,6 @@
         }
     }
 
-    function updateSettingsControlStates() {
-        const fpsRow = document.getElementById("nt-settings-fps-row");
-        if (fpsRow) {
-            const enabled = window.__ntPerfDeps?.fpsCounter
-                ? window.__ntPerfDeps.fpsCounter.isVisible()
-                : getSavedShowFps();
-            fpsRow.querySelectorAll("button[data-fps-val]").forEach((btn) => {
-                const isOn = btn.dataset.fpsVal === "true";
-                btn.classList.toggle("selected", isOn === enabled);
-            });
-        }
-
-        const perfRow = document.getElementById("nt-settings-perf-row");
-        if (perfRow) {
-            perfRow.querySelectorAll("button[data-perf-mode]").forEach((btn) => {
-                btn.classList.toggle("selected", btn.dataset.perfMode === currentPerfMode);
-            });
-        }
-    }
-
     function ensureSettingsControls() {
         const container = document.querySelector(".settings-menu-ui > .container");
         if (!container || container.querySelector("#nt-settings-perf-row")) return;
@@ -229,7 +241,7 @@
         const gfxHeading = headings.find((h) => h.textContent.trim().toLowerCase() === "graphics");
         if (!gfxHeading) return;
 
-        // 1. Performance Mode selector row
+        // 1. Performance Mode selector row (completely independent of Show FPS)
         const perfRow = document.createElement("div");
         perfRow.id = "nt-settings-perf-row";
         perfRow.className = "setting";
@@ -254,7 +266,7 @@
         }
         perfRow.appendChild(perfWrap);
 
-        // 2. Show FPS (In-Track) toggle row
+        // 2. Show FPS (In-Track) toggle row (completely independent of Performance Mode)
         const fpsRow = document.createElement("div");
         fpsRow.id = "nt-settings-fps-row";
         fpsRow.className = "setting";
@@ -287,7 +299,8 @@
         container.insertBefore(perfRow, insertRef);
         container.insertBefore(fpsRow, insertRef);
 
-        updateSettingsControlStates();
+        updatePerfModeUI();
+        updateShowFpsUI();
     }
 
     let initializedDeps = false;
@@ -302,7 +315,8 @@
             window.__ntPerfDeps.fpsCounter.show();
         }
         syncFpsPlacement();
-        updateSettingsControlStates();
+        updatePerfModeUI();
+        updateShowFpsUI();
     }
 
     function onDomMutation() {
@@ -334,7 +348,7 @@
 
         window.addEventListener("nt-fps-changed", () => {
             syncFpsPlacement();
-            updateSettingsControlStates();
+            updateShowFpsUI();
         });
     }
 
