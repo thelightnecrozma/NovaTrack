@@ -1,0 +1,12 @@
+{
+  "_instructions": "Update this file weekly to rotate NovaTrack's Track of the Week (TOTW). Set either `trackUrl` (path to a .track file in this repo) OR `trackCode` (a full PolyTrack/CWCTrack export string). Optional: `thumbnail` (image path or URL), `week` (display label), `description` (short blurb), and `category` ('community' or 'custom').",
+  "week": "Week of Dec 30, 2026",
+  "name": "Stardust",
+  "author": "zihut",
+  "environment": "Summer",
+  "category": "community",
+  "trackUrl": "tracks/community/stardust.track",
+  "trackCode": "",
+  "thumbnail": "tracks/community/thumbnails/stardust.png",
+  "description": "Fast, flowing Summer community spotlight track with sweeping turns and clean speed lines."
+}

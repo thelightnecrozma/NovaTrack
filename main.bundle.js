@@ -9403,6 +9403,7 @@ var GLOBAL_LEADERBOARD_API = null;
                     i.set(this, E, o, "f"),
                     i.set(this, localstorageManagerAccessor, localstorageManager, "f"),
                     i.set(this, LoadIntoTrackFromMenu, u, "f"),
+                    window.__ntMapChooserLaunch = u,
                     i.set(this, _, document.createElement("div"), "f"),
                     i.get(this, _, "f").className = h ? "track-selection-ui with-background hidden" : "track-selection-ui hidden",
                     e.appendChild(i.get(this, _, "f"));
@@ -58223,7 +58224,8 @@ var GLOBAL_LEADERBOARD_API = null;
                 trackManager: y,
                 networkManager: x,
                 profileManager: w,
-                recordManager: S
+                recordManager: S,
+                parseTrackExport: code => TrackDataModule.A.fromExportString(code)
             })
               , k = new te
               , E = new Ph(audioLoader)

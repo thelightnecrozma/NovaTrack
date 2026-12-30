@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.2.4",
+            version: "v1.3.0",
             latest: true,
+            items: [
+                "Added .txt file upload (e.g. Discord message.txt) to the Track Import dialog for single or multi-track codes.",
+                "Added pastes.dev link auto-detection and Fetch Link support via the Cloudflare Worker proxy.",
+                "Added Track of the Week (TOTW) spotlight to the Map Chooser with one-click Play and synced Personal Best display.",
+            ],
+        },
+        {
+            version: "v1.2.4",
+            latest: false,
             items: [
                 "Formatted the Settings Update Log into clean bullet points.",
                 "Matched Update Log text and version labels to native Settings font size and contrast.",

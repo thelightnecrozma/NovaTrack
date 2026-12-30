@@ -64,7 +64,7 @@ function getAllowedOrigin(origin) {
 function corsHeaders(allowedOrigin, includeContentType = true, provider = null) {
     const headers = {
         "Access-Control-Allow-Origin": allowedOrigin || ALLOWED_ORIGIN_EXACT,
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
         "Access-Control-Expose-Headers": "X-AI-Provider",
         "Access-Control-Max-Age": "86400",
@@ -309,6 +309,92 @@ async function generateWithGemini(env, userPrompt) {
     return extractJsonObject(text);
 }
 
+const PASTE_MAX_BYTES = 512 * 1024; // 512 KB limit
+const PASTE_TIMEOUT_MS = 8000;
+const PASTE_USER_AGENT = "NovaTrack (https://github.com/thelightnecrozma/NovaTrack)";
+
+async function handleFetchPaste(reqUrl, allowedOrigin) {
+    const rawTarget = (reqUrl.searchParams.get("url") || "").trim();
+    if (!rawTarget) {
+        return jsonResponse({ error: "Missing url query parameter" }, 400, allowedOrigin);
+    }
+
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(rawTarget.startsWith("http") ? rawTarget : `https://${rawTarget}`);
+    } catch {
+        return jsonResponse({ error: "Invalid pastes.dev URL" }, 400, allowedOrigin);
+    }
+
+    const host = parsedUrl.hostname.toLowerCase();
+    if (host !== "pastes.dev" && host !== "api.pastes.dev") {
+        return jsonResponse({ error: "Only pastes.dev links are allowed" }, 403, allowedOrigin);
+    }
+
+    const key = parsedUrl.pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
+    if (!key || !/^[A-Za-z0-9_-]{3,64}$/.test(key)) {
+        return jsonResponse({ error: "Invalid pastes.dev paste ID" }, 400, allowedOrigin);
+    }
+
+    const apiUrl = `https://api.pastes.dev/${encodeURIComponent(key)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PASTE_TIMEOUT_MS);
+
+    try {
+        const upstream = await fetch(apiUrl, {
+            method: "GET",
+            headers: {
+                "User-Agent": PASTE_USER_AGENT,
+                "Accept": "text/plain, */*",
+            },
+            signal: controller.signal,
+        });
+
+        if (upstream.status === 404) {
+            return jsonResponse({ error: `Paste "${key}" was not found on pastes.dev` }, 404, allowedOrigin);
+        }
+        if (!upstream.ok) {
+            return jsonResponse(
+                { error: `pastes.dev returned HTTP ${upstream.status}` },
+                502,
+                allowedOrigin
+            );
+        }
+
+        const contentLen = Number(upstream.headers.get("Content-Length") || 0);
+        if (contentLen > PASTE_MAX_BYTES) {
+            return jsonResponse(
+                { error: "Paste is too large (max 512 KB)" },
+                413,
+                allowedOrigin
+            );
+        }
+
+        const buf = await upstream.arrayBuffer();
+        if (buf.byteLength > PASTE_MAX_BYTES) {
+            return jsonResponse(
+                { error: "Paste is too large (max 512 KB)" },
+                413,
+                allowedOrigin
+            );
+        }
+
+        const text = new TextDecoder("utf-8").decode(buf);
+        return jsonResponse({ key, text, bytes: buf.byteLength }, 200, allowedOrigin);
+    } catch (err) {
+        if (err && err.name === "AbortError") {
+            return jsonResponse({ error: "Timed out fetching paste from pastes.dev" }, 504, allowedOrigin);
+        }
+        return jsonResponse(
+            { error: err?.message || "Failed to fetch paste from pastes.dev" },
+            502,
+            allowedOrigin
+        );
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 export default {
     async fetch(request, env) {
         const origin = request.headers.get("Origin");
@@ -327,6 +413,11 @@ export default {
 
             if (origin && !allowedOrigin) {
                 return jsonResponse({ error: "Origin not allowed" }, 403, null);
+            }
+
+            const reqUrl = new URL(request.url);
+            if (request.method === "GET" && reqUrl.pathname === "/fetch-paste") {
+                return await handleFetchPaste(reqUrl, allowedOrigin);
             }
 
             if (request.method !== "POST") {
