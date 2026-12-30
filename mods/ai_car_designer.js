@@ -1,6 +1,6 @@
 // NovaTrack AI Car Design Helper — connects to your Cloudflare Worker (no client API keys)
 (() => {
-    const NOVA_AI_ENDPOINT = "https://novatrack-car-design.workers.dev";
+    const NOVA_AI_ENDPOINT = "https://novatrack-car-design.thelightnecrozma.workers.dev";
     const MAX_PROMPT_LENGTH = 120;
 
     function normalizeHex(val) {
@@ -128,20 +128,26 @@
             try {
                 const res = await fetch(NOVA_AI_ENDPOINT, {
                     method: "POST",
+                    mode: "cors",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ prompt }),
                 });
 
+                const rawText = await res.text();
                 let data = null;
                 try {
-                    data = await res.json();
+                    data = rawText ? JSON.parse(rawText) : null;
                 } catch {
                     data = null;
                 }
 
                 if (!res.ok) {
-                    const msg = data?.error || `Worker error (HTTP ${res.status})`;
-                    throw new Error(msg);
+                    const serverErr =
+                        (data && typeof data.error === "string" && data.error.trim()) ||
+                        (rawText && rawText.trim().slice(0, 140)) ||
+                        res.statusText ||
+                        "Unknown worker error";
+                    throw new Error(`HTTP ${res.status}: ${serverErr}`);
                 }
 
                 const colorObj = data?.colors || data;

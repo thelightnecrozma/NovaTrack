@@ -28,20 +28,22 @@ const ALLOWED_ORIGIN_EXACT = "https://thelightnecrozma.github.io";
 
 function getAllowedOrigin(origin) {
     if (!origin) return null;
-    if (origin === ALLOWED_ORIGIN_EXACT) return origin;
-    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+    const normalized = origin.trim().replace(/\/+$/, "");
+    if (normalized === ALLOWED_ORIGIN_EXACT) return normalized;
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) return normalized;
     return null;
 }
 
-function corsHeaders(allowedOrigin) {
+function corsHeaders(allowedOrigin, includeContentType = true) {
     const headers = {
-        "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": allowedOrigin || ALLOWED_ORIGIN_EXACT,
         "Access-Control-Allow-Methods": "POST, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "86400",
         "Vary": "Origin",
     };
-    if (allowedOrigin) {
-        headers["Access-Control-Allow-Origin"] = allowedOrigin;
+    if (includeContentType) {
+        headers["Content-Type"] = "application/json; charset=utf-8";
     }
     return headers;
 }
@@ -49,7 +51,7 @@ function corsHeaders(allowedOrigin) {
 function jsonResponse(body, status, allowedOrigin) {
     return new Response(JSON.stringify(body), {
         status,
-        headers: corsHeaders(allowedOrigin),
+        headers: corsHeaders(allowedOrigin, true),
     });
 }
 
@@ -59,9 +61,10 @@ function normalizeHex(val) {
     return m ? "#" + m[1].toUpperCase() : null;
 }
 
-function extractJsonObject(rawText) {
-    if (typeof rawText !== "string") return null;
-    const cleaned = rawText
+function extractJsonObject(raw) {
+    if (raw && typeof raw === "object") return raw;
+    if (typeof raw !== "string") return null;
+    const cleaned = raw
         .replace(/```json\s*/gi, "")
         .replace(/```\s*/g, "")
         .trim();
@@ -128,11 +131,11 @@ async function generateWithWorkersAI(env, prompt) {
         temperature: 0.7,
         max_tokens: 200,
     });
-    const text =
+    const raw =
         typeof response === "string"
             ? response
-            : response?.response || response?.choices?.[0]?.message?.content || "";
-    return extractJsonObject(text);
+            : response?.response ?? response?.choices?.[0]?.message?.content ?? "";
+    return extractJsonObject(raw);
 }
 
 async function generateWithGemini(env, prompt) {
@@ -153,7 +156,14 @@ async function generateWithGemini(env, prompt) {
         }),
     });
     if (!res.ok) {
-        throw new Error(`Gemini API error (HTTP ${res.status})`);
+        let errDetail = "";
+        try {
+            const errJson = await res.json();
+            errDetail = errJson?.error?.message ? `: ${errJson.error.message}` : "";
+        } catch {
+            // ignore non-JSON error body
+        }
+        throw new Error(`Gemini API error (HTTP ${res.status})${errDetail}`);
     }
     const payload = await res.json();
     const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
@@ -165,52 +175,52 @@ export default {
         const origin = request.headers.get("Origin");
         const allowedOrigin = getAllowedOrigin(origin);
 
-        if (request.method === "OPTIONS") {
-            if (!allowedOrigin) {
-                return new Response("Forbidden", { status: 403 });
+        try {
+            if (request.method === "OPTIONS") {
+                if (origin && !allowedOrigin) {
+                    return jsonResponse({ error: "Origin not allowed" }, 403, null);
+                }
+                return new Response(null, {
+                    status: 204,
+                    headers: corsHeaders(allowedOrigin, false),
+                });
             }
-            return new Response(null, {
-                status: 204,
-                headers: corsHeaders(allowedOrigin),
-            });
-        }
 
-        if (origin && !allowedOrigin) {
-            return jsonResponse({ error: "Origin not allowed" }, 403, null);
-        }
+            if (origin && !allowedOrigin) {
+                return jsonResponse({ error: "Origin not allowed" }, 403, null);
+            }
 
-        if (request.method !== "POST") {
-            return jsonResponse({ error: "Method not allowed" }, 405, allowedOrigin);
-        }
+            if (request.method !== "POST") {
+                return jsonResponse({ error: "Method not allowed" }, 405, allowedOrigin);
+            }
 
-        let body;
-        try {
-            body = await request.json();
-        } catch {
-            return jsonResponse({ error: "Invalid JSON body" }, 400, allowedOrigin);
-        }
+            let body;
+            try {
+                body = await request.json();
+            } catch {
+                return jsonResponse({ error: "Invalid JSON body" }, 400, allowedOrigin);
+            }
 
-        const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
-        if (!prompt) {
-            return jsonResponse({ error: "Prompt is required" }, 400, allowedOrigin);
-        }
-        if (prompt.length > MAX_PROMPT_LENGTH) {
-            return jsonResponse(
-                { error: `Prompt must be ${MAX_PROMPT_LENGTH} characters or fewer` },
-                400,
-                allowedOrigin
-            );
-        }
+            const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+            if (!prompt) {
+                return jsonResponse({ error: "Prompt is required" }, 400, allowedOrigin);
+            }
+            if (prompt.length > MAX_PROMPT_LENGTH) {
+                return jsonResponse(
+                    { error: `Prompt must be ${MAX_PROMPT_LENGTH} characters or fewer` },
+                    400,
+                    allowedOrigin
+                );
+            }
 
-        try {
             let parsed = null;
-            if (env.AI) {
+            if (env?.AI) {
                 parsed = await generateWithWorkersAI(env, prompt);
-            } else if (env.GEMINI_API_KEY) {
+            } else if (env?.GEMINI_API_KEY) {
                 parsed = await generateWithGemini(env, prompt);
             } else {
                 return jsonResponse(
-                    { error: "Worker not configured: bind Workers AI (`AI`) or set `GEMINI_API_KEY` secret." },
+                    { error: "Worker not configured: bind Workers AI (AI) or set GEMINI_API_KEY secret." },
                     500,
                     allowedOrigin
                 );
