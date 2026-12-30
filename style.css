@@ -2036,3 +2036,67 @@ input[type="text"]:focus-visible,
     color: var(--nt-accent-ink) !important;
     filter: brightness(1.06);
 }
+
+/* =========================================================
+   In-Track FPS Counter Docking & Performance Mode
+   ========================================================= */
+.debug-ui.nt-fps-hidden {
+    display: none !important;
+}
+
+.game-toolbar-ui > .button-container > .debug-ui {
+    position: static !important;
+    inset: auto !important;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    padding: 0 14px;
+    height: 44px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    background-color: var(--nt-panel);
+    color: var(--nt-accent-text);
+    font-family: ForcedSquare, Arial, sans-serif;
+    font-size: 22px;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight);
+    vertical-align: middle;
+}
+
+.settings-menu-ui > .container > .setting > .nt-perf-btn-wrapper > .nt-perf-btn {
+    height: 48px;
+    padding: 8px 16px;
+    font-size: 23px;
+    font-weight: normal;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+/* Anti-stutter GPU optimizations when High FPS or Ultra FPS is active */
+:root[data-perf="high"] *,
+:root[data-perf="ultra"] * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+:root[data-perf="high"] .track-preview-container canvas,
+:root[data-perf="ultra"] .track-preview-container canvas {
+    -webkit-filter: none !important;
+    filter: none !important;
+}
+
+:root[data-perf="high"] .game-toolbar-ui,
+:root[data-perf="high"] .game-toolbar-ui .button,
+:root[data-perf="high"] .track-preview-container,
+:root[data-perf="ultra"] .game-toolbar-ui,
+:root[data-perf="ultra"] .game-toolbar-ui .button,
+:root[data-perf="ultra"] .track-preview-container {
+    box-shadow: none !important;
+    transition: none !important;
+}

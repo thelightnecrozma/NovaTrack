@@ -38973,26 +38973,58 @@ var GLOBAL_LEADERBOARD_API = null;
                     throw new Error("UI element not found");
                 C.set(this, J, e, "f")
             }
+            isVisible() {
+                return null != C.get(this, X, "f")
+            }
             show() {
-                C.set(this, X, document.createElement("div"), "f"),
-                C.get(this, X, "f").className = "debug-ui",
-                C.get(this, J, "f").appendChild(C.get(this, X, "f")),
-                C.get(this, Q, "m", ee).call(this)
+                if (null != C.get(this, X, "f"))
+                    return;
+                const el = document.createElement("div");
+                el.className = "debug-ui nt-fps-hidden",
+                C.set(this, X, el, "f"),
+                C.get(this, J, "f").appendChild(el),
+                C.get(this, Q, "m", ee).call(this);
+                try {
+                    localStorage.setItem("nt_show_fps", "true")
+                } catch {}
+                window.dispatchEvent(new CustomEvent("nt-fps-changed", {
+                    detail: {
+                        enabled: !0
+                    }
+                }))
             }
             hide() {
-                null != C.get(this, X, "f") && (C.get(this, J, "f").removeChild(C.get(this, X, "f")),
-                C.set(this, X, null, "f"))
+                const el = C.get(this, X, "f");
+                if (null != el) {
+                    el.parentNode && el.parentNode.removeChild(el),
+                    C.set(this, X, null, "f")
+                }
+                try {
+                    localStorage.setItem("nt_show_fps", "false")
+                } catch {}
+                window.dispatchEvent(new CustomEvent("nt-fps-changed", {
+                    detail: {
+                        enabled: !1
+                    }
+                }))
             }
             toggle() {
                 null != C.get(this, X, "f") ? this.hide() : this.show()
             }
             update(e) {
-                C.set(this, Y, C.get(this, Y, "f") + e, "f"),
-                C.set(this, Z, C.get(this, Z, "f") + 1, "f"),
-                C.get(this, Y, "f") >= 1 && (C.set(this, $, C.get(this, Z, "f"), "f"),
-                C.set(this, Y, C.get(this, Y, "f") - Math.trunc(C.get(this, Y, "f")), "f"),
-                C.set(this, Z, 0, "f"),
-                C.get(this, Q, "m", ee).call(this))
+                if (null == C.get(this, X, "f"))
+                    return;
+                const elapsed = C.get(this, Y, "f") + e
+                  , frames = C.get(this, Z, "f") + 1;
+                if (elapsed >= .5) {
+                    C.set(this, $, Math.round(frames / elapsed), "f"),
+                    C.set(this, Y, 0, "f"),
+                    C.set(this, Z, 0, "f"),
+                    C.get(this, Q, "m", ee).call(this)
+                } else {
+                    C.set(this, Y, elapsed, "f"),
+                    C.set(this, Z, frames, "f")
+                }
             }
         }
         ;
@@ -58228,6 +58260,13 @@ var GLOBAL_LEADERBOARD_API = null;
                 parseTrackExport: code => TrackDataModule.A.fromExportString(code)
             })
               , k = new te
+              , _ntPerfHook = (window.__ntPerfDeps = {
+                fpsCounter: k,
+                settingsManager: settingsManager,
+                settingTypes: R.A,
+                renderManager: h,
+                track: v
+            })
               , E = new Ph(audioLoader)
               , T = new Lf
               , M = (i, a) => {

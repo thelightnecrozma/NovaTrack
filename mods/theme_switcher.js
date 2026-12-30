@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.3.0",
+            version: "v1.4.0",
             latest: true,
+            items: [
+                "Relocated the FPS counter into the bottom-left in-track HUD bar right after Minimap so it never overlaps Exit or touch controls, and hid it on menus.",
+                "Added a Show FPS toggle in Settings (synced with the keyboard shortcut) and throttled FPS text updates to 500ms.",
+                "Added Performance Mode presets in Settings (Auto, Balanced, High FPS, Ultra FPS) with pixel-ratio capping, shadow/particle/cloud reduction, and anti-stutter CSS optimizations.",
+            ],
+        },
+        {
+            version: "v1.3.0",
+            latest: false,
             items: [
                 "Added .txt file upload (e.g. Discord message.txt) to the Track Import dialog for single or multi-track codes.",
                 "Added pastes.dev link auto-detection and Fetch Link support via the Cloudflare Worker proxy.",
