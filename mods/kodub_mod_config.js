@@ -3,4 +3,4 @@ window.polytrackModConfiguration = {
   author: "The Light"
 }
 
-MOD_VERSION = "1.5.2";
+MOD_VERSION = "1.5.3";

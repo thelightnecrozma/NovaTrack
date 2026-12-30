@@ -2119,22 +2119,49 @@ input[type="text"]:focus-visible,
 }
 
 /* =========================================================
-   Main Homescreen Mods Button & Sleek PMLCore-Style Manager
+   Main Homescreen 6-Button Row & Sleek PMLCore-Style Manager
    ========================================================= */
 .menu-ui > .main-buttons-container {
-    flex-wrap: wrap;
-    padding: 0 12px;
+    flex-wrap: nowrap !important;
+    gap: clamp(6px, 1vw, 14px);
+    margin: 18px auto 156px auto !important;
+    padding: 0 calc(16px + var(--safe-area-horizontal));
+    max-width: 100%;
     box-sizing: border-box;
 }
 
-.menu-ui .button-image.nt-mods-main-btn > .nt-mods-main-icon {
-    margin: 40px 40px 0 40px;
+.menu-ui > .main-buttons-container > .button-image {
+    display: inline-flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 0 1 auto;
+    margin: 0 !important;
+    padding: 12px 8px !important;
+    width: clamp(114px, 14.2vw, 176px) !important;
+    height: clamp(124px, 15vw, 182px) !important;
+    box-sizing: border-box;
+}
+
+.menu-ui > .main-buttons-container > .button-image > img,
+.menu-ui > .main-buttons-container > .button-image.nt-mods-main-btn > .nt-mods-main-icon {
+    margin: 0 0 12px 0 !important;
     padding: 0;
-    width: 96px;
-    height: 96px;
-    color: var(--nt-text);
+    width: clamp(52px, 6.6vw, 82px) !important;
+    height: clamp(52px, 6.6vw, 82px) !important;
     transition: transform 0.2s ease-in-out, color 0.15s ease;
     pointer-events: none;
+}
+
+.menu-ui > .main-buttons-container > .button-image.nt-mods-main-btn > .nt-mods-main-icon {
+    color: var(--nt-text);
+}
+
+.menu-ui > .main-buttons-container > .button-image > p {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: clamp(16px, 1.75vw, 22px) !important;
+    white-space: nowrap;
 }
 
 .menu-ui .button-image.nt-mods-main-btn:not(:disabled):hover > .nt-mods-main-icon,
@@ -2159,6 +2186,12 @@ input[type="text"]:focus-visible,
     background-color: var(--nt-overlay-modal);
     pointer-events: auto;
     font-family: ForcedSquare, Arial, sans-serif;
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+}
+
+.nt-mods-overlay.nt-modal-open {
+    opacity: 1;
 }
 
 .nt-adapt-overlay {
@@ -2176,6 +2209,12 @@ input[type="text"]:focus-visible,
     border: 1px solid var(--nt-accent-border);
     box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 18px 44px var(--nt-shadow);
     overflow: hidden;
+    transform: translateY(10px) scale(0.97);
+    transition: transform 180ms ease-out;
+}
+
+.nt-mods-overlay.nt-modal-open > .nt-mods-modal {
+    transform: translateY(0) scale(1);
 }
 
 .nt-adapt-modal {

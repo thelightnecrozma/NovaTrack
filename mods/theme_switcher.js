@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.2",
+            version: "v1.5.3",
             latest: true,
+            items: [
+                "Fixed the homescreen 6-button row so Garage, Editor, Settings, Multiplayer, Play, and Mods stay on a single balanced horizontal row with clean vertical spacing.",
+                "Added matching fade-in spawn animation to the Mods homescreen button and smooth open/close transitions to the Mods Manager modal.",
+                "Aligned the clean-room PolyMod compatibility shim and base-URL importer with PolyModLoader's 3-step manifest.json → version.json → main.mod.js flow (with version-mismatch warning badges).",
+            ],
+        },
+        {
+            version: "v1.5.2",
+            latest: false,
             items: [
                 "Moved Mods to a main homescreen button matching Play and Garage, and streamlined the Mods Manager into a clean selectable list + action bar.",
                 "Added standard PolyModLoader base-URL mod importing (automatically resolves manifest.json / version pointers as well as direct .js links).",

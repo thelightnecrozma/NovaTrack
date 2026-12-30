@@ -43,7 +43,19 @@
         return await res.text();
     }
 
+    function compareSemverDesc(a, b) {
+        const pa = String(a).split(".").map((n) => parseInt(n, 10) || 0);
+        const pb = String(b).split(".").map((n) => parseInt(n, 10) || 0);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+            const diff = (pb[i] || 0) - (pa[i] || 0);
+            if (diff !== 0) return diff;
+        }
+        return 0;
+    }
+
     async function resolveModFromUrl(rawInput) {
+        const loader = getLoader();
+        const polyVersion = loader?.polyVersion || "0.6.1";
         const cleaned = String(rawInput || "").trim().replace(/\/+$/, "");
         if (!cleaned) throw new Error("Enter a PolyModLoader base URL or .js URL first.");
 
@@ -60,60 +72,103 @@
             const code = await fetchTextChecked(normalizedUrl, "mod script");
             if (!code.trim()) throw new Error("Downloaded .js script is empty.");
             const fallbackName = urlObj.pathname.split("/").pop()?.replace(/\.js$/i, "") || "URL Mod";
-            return { code, fallbackName, manifestMeta: null, resolvedUrl: normalizedUrl };
+            return {
+                code,
+                fallbackName,
+                manifestMeta: null,
+                resolvedUrl: normalizedUrl,
+                entryUrl: normalizedUrl,
+                iconSrc: "",
+                descriptionUrl: "",
+                versionMismatch: false,
+                targetPolyVersion: polyVersion,
+                dependencies: [],
+            };
         }
 
-        // Standard PolyModLoader base URL flow:
-        // 1. Try <base>/manifest.json
-        // 2. If 404, try <base>/latest.json or <base>/version.json -> <base>/<ver>/manifest.json
-        // 3. Fallback: try <base> directly if it serves raw JavaScript
-        let manifestDir = normalizedUrl;
+        // Exact 3-step PolyModLoader base-URL flow:
+        // 1. Fetch <base>/manifest.json (name, author, id, latest)
+        // 2. Resolve version from manifest.latest[polyVersion] (falling back to newest with versionMismatch warning)
+        // 3. Fetch <base>/<version>/version.json (main, targets, dependencies), icon.png, and <base>/<version>/<main>
         let manifestJson = null;
-
         try {
             const rawManifest = await fetchTextChecked(`${normalizedUrl}/manifest.json`, "manifest.json");
             manifestJson = JSON.parse(rawManifest);
         } catch (err) {
-            if (err && err.status !== 404) {
-                // If CORS/network error, surface immediately
-                if (err.message.includes("CORS")) throw err;
-            }
-            // Try version pointer files (latest.json / version.json)
-            for (const verFile of ["latest.json", "version.json"]) {
-                try {
-                    const rawVer = await fetchTextChecked(`${normalizedUrl}/${verFile}`, verFile);
-                    const parsedVer = JSON.parse(rawVer);
-                    const verStr =
-                        typeof parsedVer === "string"
-                            ? parsedVer
-                            : parsedVer?.latest || parsedVer?.version || parsedVer?.["0.6.1"] || parsedVer?.["0.6.0"];
-                    if (verStr) {
-                        const candidateDir = `${normalizedUrl}/${String(verStr).replace(/^\/+|\/+$/g, "")}`;
-                        const rawSub = await fetchTextChecked(`${candidateDir}/manifest.json`, "version manifest.json");
-                        manifestJson = JSON.parse(rawSub);
-                        manifestDir = candidateDir;
-                        break;
-                    }
-                } catch {
-                    // Continue fallback
-                }
-            }
+            if (err && err.message && err.message.includes("CORS")) throw err;
+            manifestJson = null;
         }
 
         if (manifestJson && typeof manifestJson === "object") {
-            const pm = manifestJson.polymod && typeof manifestJson.polymod === "object" ? manifestJson.polymod : manifestJson;
-            const mainEntry = pm.main || manifestJson.main || "main.mod.js";
-            const entryUrl = new URL(String(mainEntry).replace(/^\/+/, ""), `${manifestDir}/`).toString();
-            const code = await fetchTextChecked(entryUrl, `entry script (${mainEntry})`);
-            if (!code.trim()) throw new Error(`Entry script "${mainEntry}" is empty.`);
+            const pm =
+                manifestJson.polymod && typeof manifestJson.polymod === "object"
+                    ? manifestJson.polymod
+                    : manifestJson;
+
+            let modVersion = typeof pm.version === "string" ? pm.version.trim() : "";
+            let versionMismatch = false;
+            let targetPolyVersion = polyVersion;
+            let versionDir = normalizedUrl;
+            let mainEntry = pm.main || manifestJson.main || "";
+            let dependencies = Array.isArray(manifestJson.dependencies) ? manifestJson.dependencies : [];
+
+            // Step 2: Resolve version from manifest.latest map
+            const latestMap = manifestJson.latest && typeof manifestJson.latest === "object" ? manifestJson.latest : null;
+            if (latestMap && Object.keys(latestMap).length > 0) {
+                if (latestMap[polyVersion]) {
+                    modVersion = String(latestMap[polyVersion]).trim();
+                    targetPolyVersion = polyVersion;
+                } else {
+                    const availablePolyVersions = Object.keys(latestMap).sort(compareSemverDesc);
+                    targetPolyVersion = availablePolyVersions[0];
+                    modVersion = String(latestMap[targetPolyVersion]).trim();
+                    versionMismatch = true;
+                }
+                versionDir = `${normalizedUrl}/${modVersion.replace(/^\/+|\/+$/g, "")}`;
+
+                // Step 3: Fetch <base>/<version>/version.json
+                try {
+                    const rawVerJson = await fetchTextChecked(`${versionDir}/version.json`, `${modVersion}/version.json`);
+                    const verJson = JSON.parse(rawVerJson);
+                    if (verJson && typeof verJson === "object") {
+                        if (typeof verJson.main === "string" && verJson.main.trim()) {
+                            mainEntry = verJson.main.trim();
+                        }
+                        if (Array.isArray(verJson.dependencies)) {
+                            dependencies = verJson.dependencies;
+                        }
+                    }
+                } catch (err) {
+                    if (err && err.message && err.message.includes("CORS")) throw err;
+                    // Some repos place main.mod.js directly without version.json; default gracefully
+                }
+            }
+
+            const entryFile = mainEntry || "main.mod.js";
+            const entryUrl = new URL(String(entryFile).replace(/^\/+/, ""), `${versionDir}/`).toString();
+            const code = await fetchTextChecked(entryUrl, `entry script (${entryFile})`);
+            if (!code.trim()) throw new Error(`Entry script "${entryFile}" is empty.`);
+
             const manifestMeta = {
                 id: typeof pm.id === "string" ? pm.id.trim() : null,
                 name: typeof pm.name === "string" ? pm.name.trim() : null,
                 author: typeof pm.author === "string" ? pm.author.trim() : null,
-                version: typeof pm.version === "string" ? pm.version.trim() : null,
+                version: modVersion || "1.0.0",
             };
             const fallbackName = manifestMeta.name || urlObj.pathname.split("/").filter(Boolean).pop() || "PolyMod";
-            return { code, fallbackName, manifestMeta, resolvedUrl: normalizedUrl };
+
+            return {
+                code,
+                fallbackName,
+                manifestMeta,
+                resolvedUrl: normalizedUrl,
+                entryUrl,
+                iconSrc: `${versionDir}/icon.png`,
+                descriptionUrl: `${versionDir}/description.html`,
+                versionMismatch,
+                targetPolyVersion,
+                dependencies,
+            };
         }
 
         // Fallback: try fetching URL directly in case it serves JS without .js extension
@@ -124,7 +179,18 @@
             );
         }
         const fallbackName = urlObj.pathname.split("/").filter(Boolean).pop() || "URL Mod";
-        return { code: directText, fallbackName, manifestMeta: null, resolvedUrl: normalizedUrl };
+        return {
+            code: directText,
+            fallbackName,
+            manifestMeta: null,
+            resolvedUrl: normalizedUrl,
+            entryUrl: normalizedUrl,
+            iconSrc: "",
+            descriptionUrl: "",
+            versionMismatch: false,
+            targetPolyVersion: polyVersion,
+            dependencies: [],
+        };
     }
 
     function buildPuzzleIcon(extraClass = "nt-mods-main-icon") {
@@ -166,11 +232,17 @@
         }
         if (runtime.status === "warning") {
             const firstWarn = runtime.diagnostics.find((d) => d.level === "warning");
+            if (firstWarn && firstWarn.message.includes("Version mismatch")) {
+                return { text: `Warning: v${mod.targetPolyVersion || "mismatch"}`, cls: "warning", needsAdapt: true };
+            }
             const shortText =
                 firstWarn && firstWarn.message.includes("missing target")
                     ? "Warning: missing target"
                     : "Warning";
             return { text: shortText, cls: "warning", needsAdapt: true };
+        }
+        if (mod.versionMismatch) {
+            return { text: `Warning: v${mod.targetPolyVersion || "mismatch"}`, cls: "warning", needsAdapt: true };
         }
         if (mod.adapted) {
             return { text: "AI Adapted", cls: "adapted", needsAdapt: false };
@@ -254,8 +326,12 @@
         modal.appendChild(body);
         overlay.appendChild(modal);
         document.body.appendChild(overlay);
+        requestAnimationFrame(() => overlay.classList.add("nt-modal-open"));
 
-        const close = () => overlay.remove();
+        const close = () => {
+            overlay.classList.remove("nt-modal-open");
+            setTimeout(() => overlay.remove(), 180);
+        };
         closeBtn.addEventListener("click", close);
         cancelBtn.addEventListener("click", close);
         saveBtn.addEventListener("click", () => {
@@ -482,13 +558,14 @@
         modal.appendChild(footer);
         overlay.appendChild(modal);
         document.body.appendChild(overlay);
+        requestAnimationFrame(() => overlay.classList.add("nt-modal-open"));
 
         function setStatus(msg, isError = false) {
             statusLine.textContent = msg;
             statusLine.className = "nt-mods-status" + (isError ? " error" : "");
         }
 
-        function addModEntry(code, fallbackName, sourceType, sourceUrl = "", manifestMeta = null) {
+        function addModEntry(code, fallbackName, sourceType, sourceUrl = "", manifestMeta = null, extra = null) {
             const meta = parseMetadataFromSource(code, fallbackName, manifestMeta);
             const list = loader.getModsRegistry();
             const existingIdx = list.findIndex((m) => m.id === meta.id);
@@ -499,6 +576,12 @@
                 author: meta.author,
                 sourceType,
                 sourceUrl,
+                entryUrl: extra?.entryUrl || "",
+                iconSrc: extra?.iconSrc || "",
+                descriptionUrl: extra?.descriptionUrl || "",
+                versionMismatch: Boolean(extra?.versionMismatch),
+                targetPolyVersion: extra?.targetPolyVersion || loader.polyVersion || "0.6.1",
+                dependencies: Array.isArray(extra?.dependencies) ? extra.dependencies : [],
                 code,
                 enabled: true,
                 adapted: false,
@@ -512,6 +595,11 @@
             const wasmBlock = loader.scanSourceForWasmPatches(code);
             if (wasmBlock) {
                 setStatus(`Added "${entry.name}" — ${wasmBlock}`, true);
+            } else if (entry.versionMismatch) {
+                setStatus(
+                    `Added "${entry.name}" v${entry.version} (built for PolyTrack ${entry.targetPolyVersion}; version mismatch warning). Click Apply (Reload) to activate.`,
+                    false
+                );
             } else {
                 setStatus(`Added "${entry.name}" v${entry.version}. Click Apply (Reload) to activate.`, false);
             }
@@ -553,7 +641,7 @@
                 return;
             }
             urlBtn.disabled = true;
-            setStatus("Resolving manifest.json and downloading mod...", false);
+            setStatus("Resolving manifest.json → version.json and downloading mod...", false);
             try {
                 const resolved = await resolveModFromUrl(rawUrl);
                 urlInput.value = "";
@@ -562,7 +650,8 @@
                     resolved.fallbackName,
                     "url",
                     resolved.resolvedUrl,
-                    resolved.manifestMeta
+                    resolved.manifestMeta,
+                    resolved
                 );
             } catch (err) {
                 setStatus(err?.message || "Failed to import mod from URL.", true);
@@ -768,9 +857,13 @@
             syncActionBar();
         }
 
+        let closing = false;
         function close() {
+            if (closing) return;
+            closing = true;
             document.removeEventListener("keydown", onEsc);
-            overlay.remove();
+            overlay.classList.remove("nt-modal-open");
+            setTimeout(() => overlay.remove(), 180);
         }
 
         function onEsc(e) {
@@ -788,14 +881,37 @@
         renderList();
     }
 
+    function syncModsButtonSpawn(container, modsBtn) {
+        const siblings = Array.from(container.querySelectorAll(":scope > .button-image:not(#nt-mods-main-btn)"));
+        if (siblings.length === 0) return;
+        const anySpawning = siblings.some((s) => s.classList.contains("button-spawn"));
+        if (anySpawning) {
+            if (!modsBtn.classList.contains("button-spawn")) {
+                const lastSibling = siblings[siblings.length - 1];
+                const lastDelaySec = parseFloat(lastSibling?.style?.animationDelay || "0.2") || 0.2;
+                modsBtn.style.animationDelay = `${(lastDelaySec + 0.05).toFixed(2)}s`;
+                modsBtn.classList.add("button-spawn");
+            }
+        } else if (modsBtn.classList.contains("button-spawn")) {
+            modsBtn.classList.remove("button-spawn");
+            modsBtn.style.animationDelay = "";
+        }
+    }
+
     // Add "Mods" as a main homescreen button matching Play & Garage
     function ensureMainMenuModsButton() {
         const container = document.querySelector(".menu-ui > .main-buttons-container");
-        if (!container || container.querySelector("#nt-mods-main-btn")) return;
-        // Wait until native main buttons (Play, Garage, etc.) are rendered
-        if (container.querySelectorAll(":scope > .button-image").length < 2) return;
+        if (!container) return;
+        let btn = container.querySelector("#nt-mods-main-btn");
+        if (btn) {
+            syncModsButtonSpawn(container, btn);
+            return;
+        }
+        // Wait until native main buttons (Garage, Editor, Settings, Multiplayer, Play) are rendered
+        const siblings = container.querySelectorAll(":scope > .button-image");
+        if (siblings.length < 2) return;
 
-        const btn = document.createElement("button");
+        btn = document.createElement("button");
         btn.type = "button";
         btn.id = "nt-mods-main-btn";
         btn.className = "button button-image nt-mods-main-btn";
@@ -813,6 +929,7 @@
         });
 
         container.appendChild(btn);
+        syncModsButtonSpawn(container, btn);
     }
 
     function ensureSettingsModsButton() {
@@ -857,7 +974,7 @@
         const target = document.getElementById("ui") || document.body;
         if (!target) return;
         const obs = new MutationObserver(hookUI);
-        obs.observe(target, { childList: true, subtree: true });
+        obs.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     }
 
     window.ntOpenModsManager = openModsManager;

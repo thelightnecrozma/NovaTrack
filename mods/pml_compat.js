@@ -1,18 +1,34 @@
-// NovaTrack Clean-Room PolyMod Compatibility Shim (no external code copied)
-// Provides PolyMod base class, lifecycle hooks, Mod Settings, Keybinds, Popups/Toasts,
-// safe JS mixins with diagnostics, and explicit WASM physics patch blocking.
+// NovaTrack Clean-Room PolyMod Compatibility Shim (no external GPL code copied)
+// Implements the core PolyModLoader mod contract: PolyMod base class, numeric MixinType,
+// SettingType, preInit/init/postInit/onGameLoad/errorInit lifecycles, Mod Settings,
+// Keybinds, Toasts, safe JS mixins with diagnostics, and explicit WASM physics blocking.
 (() => {
     const MODS_STORAGE_KEY = "nt_mods_registry_v1";
     const MOD_SETTINGS_KEY = "nt_mod_settings_v1";
     const MOD_BINDS_KEY = "nt_mod_keybinds_v1";
 
     const MixinType = Object.freeze({
-        HEAD: "HEAD",
-        TAIL: "TAIL",
-        OVERRIDE: "OVERRIDE",
-        INSERT: "INSERT",
-        REPLACEBETWEEN: "REPLACEBETWEEN",
-        REMOVEBETWEEN: "REMOVEBETWEEN",
+        HEAD: 0,
+        TAIL: 1,
+        OVERRIDE: 2,
+        INSERT: 3,
+        CLASSREMOVE: 4,
+        REPLACEBETWEEN: 5,
+        REMOVEBETWEEN: 6,
+        CLASSREPLACE: 7,
+        CLASSINSERT: 8,
+    });
+
+    const MIXIN_NAMES = Object.freeze({
+        0: "HEAD",
+        1: "TAIL",
+        2: "OVERRIDE",
+        3: "INSERT",
+        4: "CLASSREMOVE",
+        5: "REPLACEBETWEEN",
+        6: "REMOVEBETWEEN",
+        7: "CLASSREPLACE",
+        8: "CLASSINSERT",
     });
 
     const SettingType = Object.freeze({
@@ -23,6 +39,8 @@
 
     const WASM_BLOCK_PATTERNS = [
         /\bPATCH_I32\b/i,
+        /\bPATCH_F32\b/i,
+        /\bregisterPhysicsMixin\b/i,
         /\bregisterSimWorker/i,
         /\bregisterWasm/i,
         /polytrack_physics\.wasm/i,
@@ -37,11 +55,16 @@
             this.modAuthor = "Unknown";
             this.modDescription = "";
             this.iconSrc = "";
+            this.modBaseUrl = "";
             this.touchGameplay = false;
+            this.loaded = false;
+            this.isLoaded = false;
         }
+        preInit(_pml) {}
         init(_pml) {}
         postInit() {}
         onGameLoad() {}
+        errorInit(_err) {}
     }
 
     function loadJson(key, fallback) {
@@ -72,6 +95,15 @@
         }
     }
 
+    function normalizeMixinType(val) {
+        if (typeof val === "number" && val in MIXIN_NAMES) return val;
+        if (typeof val === "string") {
+            const upper = val.trim().toUpperCase();
+            if (upper in MixinType) return MixinType[upper];
+        }
+        return -1;
+    }
+
     function resolveTargetPath(pathStr) {
         if (typeof pathStr !== "string" || !pathStr.trim()) return null;
         const parts = pathStr.trim().split(".").filter(Boolean);
@@ -87,18 +119,22 @@
 
     class NovaModLoader {
         constructor() {
+            this.polyVersion = "0.6.1";
+            this.pmlVersion = "0.5.0-novatrack";
             this.safeMode = isSafeMode();
             this.settingValues = loadJson(MOD_SETTINGS_KEY, {});
             this.bindValues = loadJson(MOD_BINDS_KEY, {});
             this.registeredSettings = [];
             this.registeredKeybinds = [];
-            this.modRuntimeState = new Map(); // id -> { status, diagnostics, instance, adapted }
+            this.customClickableButtons = [];
+            this.modRuntimeState = new Map(); // id -> { status, diagnostics, instance }
             this._currentModId = null;
             this._toastTimer = null;
             this._setupKeybindListener();
             this._setupSettingsObserver();
         }
 
+        // --- Registry & PolyModLoader management API ---
         getModsRegistry() {
             const list = loadJson(MODS_STORAGE_KEY, []);
             return Array.isArray(list) ? list : [];
@@ -107,6 +143,66 @@
         saveModsRegistry(list) {
             saveJson(MODS_STORAGE_KEY, Array.isArray(list) ? list : []);
             window.dispatchEvent(new CustomEvent("nt-mods-changed"));
+        }
+
+        saveModsToLocalStorage() {
+            this.saveModsRegistry(this.getModsRegistry());
+        }
+
+        getAllMods() {
+            return this.getModsRegistry().map((m) => this.getModRuntime(m.id).instance || m);
+        }
+
+        getMod(id) {
+            const state = this.modRuntimeState.get(id);
+            if (state?.instance) return state.instance;
+            return this.getModsRegistry().find((m) => m.id === id) || null;
+        }
+
+        setModLoaded(modOrId, state) {
+            const id = typeof modOrId === "string" ? modOrId : modOrId?.id || modOrId?.modID;
+            if (!id) return false;
+            const list = this.getModsRegistry();
+            const idx = list.findIndex((m) => m.id === id);
+            if (idx < 0) return false;
+            list[idx].enabled = Boolean(state);
+            this.saveModsRegistry(list);
+            return true;
+        }
+
+        removeMod(modOrId) {
+            const id = typeof modOrId === "string" ? modOrId : modOrId?.id || modOrId?.modID;
+            if (!id) return false;
+            const list = this.getModsRegistry().filter((m) => m.id !== id);
+            this.saveModsRegistry(list);
+            return true;
+        }
+
+        reorderMod(modOrId, delta) {
+            const id = typeof modOrId === "string" ? modOrId : modOrId?.id || modOrId?.modID;
+            if (!id || !delta) return false;
+            const list = this.getModsRegistry();
+            const idx = list.findIndex((m) => m.id === id);
+            const target = idx + delta;
+            if (idx < 0 || target < 0 || target >= list.length) return false;
+            [list[idx], list[target]] = [list[target], list[idx]];
+            this.saveModsRegistry(list);
+            return true;
+        }
+
+        isVanillaCompatible() {
+            for (const mod of this.getModsRegistry()) {
+                if (!mod.enabled) continue;
+                const inst = this.getModRuntime(mod.id).instance;
+                if (inst && inst.touchGameplay) return false;
+            }
+            return true;
+        }
+
+        addCustomClickableButtons(callback) {
+            if (typeof callback === "function") {
+                this.customClickableButtons.push(callback);
+            }
         }
 
         getModRuntime(modId) {
@@ -137,9 +233,7 @@
         }
 
         // --- Settings API ---
-        registerSettingCategory(_name) {
-            // Categories are grouped cleanly under "Mod Settings"
-        }
+        registerSettingCategory(_name) {}
 
         registerSetting(label, settingId, type = SettingType.BOOL, defaultVal = false, extra = {}) {
             if (!settingId) return;
@@ -158,11 +252,8 @@
                 step: extra?.step ?? 1,
                 modId: this._currentModId,
             };
-            if (existingIdx >= 0) {
-                this.registeredSettings[existingIdx] = entry;
-            } else {
-                this.registeredSettings.push(entry);
-            }
+            if (existingIdx >= 0) this.registeredSettings[existingIdx] = entry;
+            else this.registeredSettings.push(entry);
             this._renderModSettingsSection();
         }
 
@@ -252,6 +343,15 @@
             return this._applySafeMixin(path, mixinType, accessors, func, extra);
         }
 
+        registerPhysicsMixin() {
+            this._recordDiag(
+                this._currentModId,
+                "blocked",
+                "Blocked: registerPhysicsMixin (WASM physics patching) is disabled in NovaTrack."
+            );
+            return false;
+        }
+
         registerSimWorkerClassMixin() {
             this._recordDiag(
                 this._currentModId,
@@ -265,14 +365,14 @@
             this._recordDiag(
                 this._currentModId,
                 "blocked",
-                "Blocked: Raw WASM byte-offset patching (PATCH_I32) is disabled in NovaTrack."
+                "Blocked: Raw WASM byte-offset patching (PATCH_I32 / PATCH_F32) is disabled in NovaTrack."
             );
             return false;
         }
 
-        _applySafeMixin(path, mixinType, _accessors, func, _extra) {
+        _applySafeMixin(path, rawMixinType, _accessors, func, _extra) {
             const pathStr = String(path || "");
-            if (/physics|wasm|simworker|PATCH_I32/i.test(pathStr)) {
+            if (/physics|wasm|simworker|PATCH_I32|PATCH_F32/i.test(pathStr)) {
                 this._recordDiag(
                     this._currentModId,
                     "blocked",
@@ -281,12 +381,15 @@
                 return false;
             }
 
+            const mixinType = normalizeMixinType(rawMixinType);
+            const mixinName = MIXIN_NAMES[mixinType] || String(rawMixinType);
+
             const resolved = resolveTargetPath(pathStr);
             if (!resolved) {
                 this._recordDiag(
                     this._currentModId,
                     "warning",
-                    `Warning: missing target "${pathStr}" (${mixinType || "MIXIN"})`
+                    `Warning: missing target "${pathStr}" (${mixinName})`
                 );
                 return false;
             }
@@ -295,7 +398,7 @@
                 this._recordDiag(
                     this._currentModId,
                     "warning",
-                    `Warning: non-function mixin handler for "${pathStr}" (${mixinType || "MIXIN"})`
+                    `Warning: non-function mixin handler for "${pathStr}" (${mixinName})`
                 );
                 return false;
             }
@@ -341,17 +444,16 @@
                 return true;
             }
 
-            // Token-level source rewrite mixins (INSERT, REPLACEBETWEEN, REMOVEBETWEEN)
-            // cannot safely rewrite minified/bundled closures at runtime — report a clear diagnostic
+            // Source-token rewrite mixins (INSERT, CLASSREMOVE, REPLACEBETWEEN, REMOVEBETWEEN, CLASSREPLACE, CLASSINSERT)
             this._recordDiag(
                 modId,
                 "warning",
-                `Warning: source-token mixin "${mixinType}" on "${pathStr}" needs adaptation (try AI Adapt).`
+                `Warning: source-token mixin "${mixinName}" on "${pathStr}" needs adaptation (try AI Adapt).`
             );
             return false;
         }
 
-        // --- Static Check & Safe Execution ---
+        // --- Static Check & Safe Instantiation ---
         scanSourceForWasmPatches(code) {
             if (typeof code !== "string") return null;
             for (const re of WASM_BLOCK_PATTERNS) {
@@ -362,12 +464,30 @@
             return null;
         }
 
-        _instantiateMod(code) {
-            // Strip ES module import/export syntax lightly so standard PolyMod files run cleanly
-            let transformed = String(code || "")
+        async _instantiateMod(mod) {
+            // If the mod has an ES module entryUrl (e.g. from PolyModLoader CDN) and isn't locally AI-adapted,
+            // try dynamic import() first so real `export const polyMod = ...` modules work natively!
+            if (mod.entryUrl && !mod.adapted) {
+                try {
+                    const modImport = await import(/* webpackIgnore: true */ mod.entryUrl);
+                    const exported = modImport?.polyMod || modImport?.default || null;
+                    if (typeof exported === "function") return new exported();
+                    if (exported && typeof exported === "object") return exported;
+                } catch {
+                    // Fall back to executing the stored source code below
+                }
+            }
+
+            // Fallback: transform standard PolyMod ES module exports (`export const polyMod = ...` or `export default ...`)
+            let hasPolyModExport = /\bexport\s+(?:const|let|var)\s+polyMod\b/.test(mod.code || "");
+            let transformed = String(mod.code || "")
                 .replace(/^\s*import\s+[\s\S]*?from\s+["'][^"']+["'];?/gm, "")
                 .replace(/\bexport\s+default\s+/g, "return ")
                 .replace(/\bexport\s+(class|function|const|let|var)\s+/g, "$1 ");
+
+            if (hasPolyModExport) {
+                transformed += "\nreturn typeof polyMod !== 'undefined' ? polyMod : null;";
+            }
 
             const factory = new Function(
                 "PolyMod",
@@ -377,16 +497,12 @@
                 `"use strict";\n${transformed}`
             );
             const result = factory(PolyMod, MixinType, SettingType, this);
-            if (typeof result === "function") {
-                return new result();
-            }
-            if (result && typeof result === "object") {
-                return result;
-            }
+            if (typeof result === "function") return new result();
+            if (result && typeof result === "object") return result;
             return null;
         }
 
-        loadEnabledMods() {
+        async loadEnabledMods() {
             const registry = this.getModsRegistry();
             if (this.safeMode) {
                 for (const mod of registry) {
@@ -422,6 +538,14 @@
                     instance: null,
                 });
 
+                if (mod.versionMismatch) {
+                    this._recordDiag(
+                        mod.id,
+                        "warning",
+                        `Version mismatch: built for PolyTrack ${mod.targetPolyVersion || "other"} (NovaTrack is ${this.polyVersion}).`
+                    );
+                }
+
                 const wasmBlockMsg = this.scanSourceForWasmPatches(mod.code);
                 if (wasmBlockMsg) {
                     this._recordDiag(mod.id, "blocked", wasmBlockMsg);
@@ -430,17 +554,29 @@
 
                 this._currentModId = mod.id;
                 try {
-                    const inst = this._instantiateMod(mod.code);
+                    const inst = await this._instantiateMod(mod);
                     if (inst) {
+                        if (mod.iconSrc && !inst.iconSrc) inst.iconSrc = mod.iconSrc;
+                        if (mod.sourceUrl && !inst.modBaseUrl) inst.modBaseUrl = mod.sourceUrl;
                         const state = this.modRuntimeState.get(mod.id);
                         state.instance = inst;
-                        if (typeof inst.init === "function") {
-                            inst.init(this);
+
+                        if (typeof inst.preInit === "function") {
+                            await inst.preInit(this);
                         }
+                        if (typeof inst.init === "function") {
+                            await inst.init(this);
+                        }
+                        inst.loaded = true;
+                        inst.isLoaded = true;
                         loadedInstances.push({ mod, inst });
                     }
                 } catch (err) {
                     this._recordDiag(mod.id, "error", `Init error: ${err?.message || String(err)}`);
+                    try {
+                        const inst = this.getModRuntime(mod.id).instance;
+                        if (inst && typeof inst.errorInit === "function") inst.errorInit(err);
+                    } catch {}
                 } finally {
                     this._currentModId = null;
                 }
@@ -452,10 +588,13 @@
                 this._currentModId = mod.id;
                 try {
                     if (typeof inst.postInit === "function") {
-                        inst.postInit();
+                        await inst.postInit();
                     }
                 } catch (err) {
                     this._recordDiag(mod.id, "error", `postInit error: ${err?.message || String(err)}`);
+                    try {
+                        if (typeof inst.errorInit === "function") inst.errorInit(err);
+                    } catch {}
                 } finally {
                     this._currentModId = null;
                 }
