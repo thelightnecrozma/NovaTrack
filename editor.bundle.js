@@ -1768,8 +1768,11 @@
         ,
         refreshPrefabPanel = function() {
             const panel = get(this, editor_prefabPanel, "f");
+            const wasDeleteMode = panel.classList.contains("nt-prefab-delete-mode");
             panel.innerHTML = "";
             const prefabs = PrefabManager.load();
+            let deleteMode = wasDeleteMode && prefabs.length > 0;
+            panel.classList.toggle("nt-prefab-delete-mode", deleteMode);
             let dragIndex = null;
             const addDropTarget = (element, onDrop, confirmDelete) => {
                 element.addEventListener("dragover", (t => t.preventDefault())),
@@ -1806,12 +1809,22 @@
                 ))
             }
               , trashButton = document.createElement("button");
+            trashButton.className = "nt-prefab-trash-btn" + (deleteMode ? " nt-delete-active" : ""),
+            trashButton.title = "Toggle delete mode (click a schem to delete, or drag here)",
             trashButton.innerHTML = '<img src="images/delete.svg" draggable="false">',
+            trashButton.addEventListener("click", ( () => {
+                get(this, editor_audioManager, "f").playUIClick();
+                const next = !panel.classList.contains("nt-prefab-delete-mode");
+                panel.classList.toggle("nt-prefab-delete-mode", next);
+                trashButton.classList.toggle("nt-delete-active", next);
+            }
+            )),
             addDropTarget(trashButton, ( (s, o) => o.splice(s, 1)), !0),
             panel.appendChild(trashButton);
             for (let i = 0; i < prefabs.length; i++) {
                 const t = prefabs[i]
                   , e = document.createElement("button");
+                e.className = "nt-prefab-tile",
                 e.draggable = !0,
                 e.addEventListener("dragstart", (t => {
                     dragIndex = i,
@@ -1825,6 +1838,32 @@
                 )),
                 e.addEventListener("click", ( () => {
                     get(this, editor_audioManager, "f").playUIClick();
+                    if (panel.classList.contains("nt-prefab-delete-mode")) {
+                        get(this, editor_containerElement, "f").inert = !0;
+                        get(this, editor_dialogManager, "f").showConfirm(
+                            `Are you sure you want to delete Saved Schem #${i + 1}?`,
+                            get(this, editor_localization, "f").get("Cancel"),
+                            get(this, editor_localization, "f").get("Delete"),
+                            () => {
+                                get(this, editor_containerElement, "f").inert = !1;
+                            },
+                            () => {
+                                get(this, editor_containerElement, "f").inert = !1;
+                                const list = PrefabManager.load();
+                                if (i >= 0 && i < list.length && prefabs.every(( (s, o) => list[o]?.thumbnail == s.thumbnail))) {
+                                    list.splice(i, 1);
+                                    try {
+                                        PrefabManager.saveAll(list);
+                                    } catch {
+                                        get(this, Ft, "m", showToast).call(this, get(this, editor_localization, "f").get("Failed to save prefab"), !1);
+                                    }
+                                }
+                                get(this, editor_audioManager, "f").playUIClick();
+                                get(this, Ft, "m", refreshPrefabPanel).call(this);
+                            }
+                        );
+                        return;
+                    }
                     try {
                         set(this, editor_clipboard, {
                             parts: t.parts,
@@ -1969,6 +2008,13 @@
                     e.category == t ? (e.button.classList.add("selected"),
                     e.partPanel.classList.remove("hidden")) : (e.button.classList.remove("selected"),
                     e.partPanel.classList.add("hidden"));
+                if ("prefabs" != t) {
+                    const p = get(this, editor_prefabPanel, "f");
+                    if (p) {
+                        p.classList.remove("nt-prefab-delete-mode");
+                        p.querySelector(".nt-prefab-trash-btn")?.classList.remove("nt-delete-active");
+                    }
+                }
                 if ("prefabs" == t)
                     return set(this, editor_isCopyMode, !1, "f"),
                     set(this, editor_isCutMode, !1, "f"),
@@ -3351,6 +3397,8 @@
                     category: null
                 });
                 const prefabCategoryButton = document.createElement("button");
+                prefabCategoryButton.className = "nt-prefab-category-btn",
+                prefabCategoryButton.title = "Saved Schems",
                 prefabCategoryButton.addEventListener("click", ( () => {
                     get(this, editor_audioManager, "f").playUIClick(),
                     get(this, Ft, "m", selectCategory).call(this, "prefabs")

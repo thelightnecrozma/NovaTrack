@@ -471,8 +471,14 @@
 
     const CHANGELOG = [
         {
-            version: "v1.2.0",
+            version: "v1.2.1",
             latest: true,
+            summary:
+                "Fixed Editor Saved Schems delete mode (toggling Trash now highlights schems red and prompts to confirm deletion) and resized the oversized Trash & Saved Schems icons; fixed iPadOS Home Screen web app scale shrinking after switching apps; refined Garage Account Slot Replace flow and upgraded AI Car Designer to a top-bar button with Pattern, Rims, Exhaust, and anti-duplicate variations.",
+        },
+        {
+            version: "v1.2.0",
+            latest: false,
             summary:
                 "Added the in-game Update Log; fixed Editor top toolbar truncation with smooth horizontal scrolling; repositioned the minimap to remove overlap; tinted the left block toolbar to match the active theme; aligned the Height controls; restored the Color Theme Switcher & Dark/Light toggle; standardized Settings font sizes.",
         },
@@ -489,6 +495,32 @@
                 "Rebranded CWCTrack to NovaTrack; updated app icons, favicon, manifest, OG preview, and dynamically tinted NovaTrack logo; preserved credits to Kodub and cwcinc.",
         },
     ];
+
+    // Fix iPadOS Home Screen web app scale shrinking after switching apps
+    function triggerViewportReflow() {
+        const nudge = () => {
+            try {
+                if (document.documentElement) document.documentElement.style.height = "100%";
+                if (document.body) document.body.style.height = "100%";
+                void document.documentElement.offsetHeight;
+                window.dispatchEvent(new Event("resize"));
+            } catch {
+                // Ignore reflow errors
+            }
+        };
+        nudge();
+        setTimeout(nudge, 100);
+        setTimeout(nudge, 350);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+            triggerViewportReflow();
+        }
+    });
+    window.addEventListener("pageshow", () => {
+        triggerViewportReflow();
+    });
 
     function ensureSettingsUpdateLog() {
         const container = document.querySelector(".settings-menu-ui > .container");

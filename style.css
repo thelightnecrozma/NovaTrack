@@ -68,7 +68,14 @@
 }
 
 html, body {
+    width: 100%;
+    height: 100%;
     background-color: var(--nt-bg) !important;
+}
+
+#screen, #ui {
+    width: 100%;
+    height: 100%;
 }
 
 body {
@@ -957,7 +964,7 @@ input[type="text"]:focus-visible,
     bottom: 54px;
     z-index: 30;
     width: 470px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100% - 24px);
     padding: 12px 14px;
     background-color: var(--nt-panel-elevated);
     border-radius: 8px;
@@ -1405,7 +1412,7 @@ input[type="text"]:focus-visible,
     transform: translateX(-50%);
     z-index: 12;
     width: 400px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100% - 24px);
     background-color: var(--nt-panel-elevated);
     border-radius: 8px;
     box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 14px 36px var(--nt-shadow);
@@ -1599,4 +1606,60 @@ input[type="text"]:focus-visible,
     font-size: 14px;
     color: var(--nt-accent-text);
     font-style: normal;
+}
+
+/* =========================================================
+   Editor: Saved Schems Icon Sizing & Delete Mode Highlight
+   ========================================================= */
+.editor-ui .category-panel > button.nt-prefab-category-btn,
+.editor-ui .part-panel > button.nt-prefab-trash-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.editor-ui .category-panel > button.nt-prefab-category-btn > img,
+.editor-ui .part-panel > button.nt-prefab-trash-btn > img {
+    width: 52% !important;
+    height: 52% !important;
+    max-width: 34px;
+    max-height: 34px;
+    object-fit: contain;
+    margin: auto;
+    display: block;
+}
+
+.editor-ui .part-panel > button.nt-prefab-trash-btn.nt-delete-active,
+.editor-ui .part-panel > button.nt-prefab-trash-btn.nt-delete-active:hover {
+    background-color: rgba(220, 38, 38, 0.9) !important;
+    box-shadow: inset 0 0 0 2px #fca5a5, 0 0 14px rgba(239, 68, 68, 0.55) !important;
+}
+
+.editor-ui .part-panel > button.nt-prefab-trash-btn.nt-delete-active > img {
+    filter: brightness(0) invert(1) !important;
+}
+
+.editor-ui .part-panel.nt-prefab-delete-mode > button.nt-prefab-tile {
+    position: relative;
+    background-color: rgba(220, 38, 38, 0.24) !important;
+    box-shadow: inset 0 0 0 2px #ef4444, 0 0 10px rgba(239, 68, 68, 0.3) !important;
+    transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.editor-ui .part-panel.nt-prefab-delete-mode > button.nt-prefab-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(220, 38, 38, 0.24);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.editor-ui .part-panel.nt-prefab-delete-mode > button.nt-prefab-tile:hover {
+    background-color: rgba(220, 38, 38, 0.38) !important;
+    box-shadow: inset 0 0 0 2px #f87171, 0 0 16px rgba(239, 68, 68, 0.5) !important;
+}
+
+.editor-ui .part-panel.nt-prefab-delete-mode > button.nt-prefab-tile:hover::after {
+    background-color: rgba(220, 38, 38, 0.36);
 }
