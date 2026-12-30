@@ -743,13 +743,23 @@
                             `Worker returned "${serverErr || "HTTP " + res.status}" — your Cloudflare Worker does not have the /adapt-mod route deployed yet. Re-paste cloudflare-worker/worker.js into Cloudflare and click Deploy.`
                         );
                     }
-                    throw new Error(serverErr || `HTTP ${res.status}: AI Adapt failed`);
+                    const reasonSuffix =
+                        data?.reason && !serverErr.includes(data.reason)
+                            ? ` (${data.reason})`
+                            : "";
+                    throw new Error((serverErr || `HTTP ${res.status}: AI Adapt failed`) + reasonSuffix);
                 }
-                if (!data?.adaptedCode) {
-                    throw new Error("AI did not return adapted code.");
+                const cleanedCode = String(data?.adaptedCode || "")
+                    .trim()
+                    .replace(/^```(?:js|javascript|mjs|ts)?\s*\r?\n/i, "")
+                    .replace(/\r?\n?```\s*$/, "")
+                    .trim();
+                if (!cleanedCode) {
+                    throw new Error("AI Adapt validation failed: adapted code was empty.");
                 }
+                const cleanedData = { ...data, adaptedCode: cleanedCode };
                 statusLine.classList.add("hidden");
-                showAiAdaptConfirm(mod, data, (adaptedCode) => {
+                showAiAdaptConfirm(mod, cleanedData, (adaptedCode) => {
                     const updated = loader.getModsRegistry();
                     const i = updated.findIndex((m) => m.id === mod.id);
                     if (i >= 0) {

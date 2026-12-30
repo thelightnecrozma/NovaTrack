@@ -502,8 +502,16 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.4",
+            version: "v1.5.5",
             latest: true,
+            items: [
+                "Fixed 'Attempted to assign to readonly property' errors in the PolyMod compatibility shim on iPadOS Safari by making all PolyMod fields writable (plus setLoaded) and guarding property writes on external mod instances.",
+                "Improved AI Adapt output parsing to strip markdown code fences and surrounding prose, accept export let/const/named polyMod exports, increase token limits, and report specific validation reasons on failure.",
+            ],
+        },
+        {
+            version: "v1.5.4",
+            latest: false,
             items: [
                 "Added missing PolyModLoader mixin and lookup methods to the clean-room shim (registerGlobalMixin, registerClassWideMixin, registerSimWorkerMixin, registerPhysicsLibMixin, registerChunkMixin, applyChunkMixin, registerErrorMixin, getFromPolyTrack) so real PML mods never crash with 'is not a function'.",
                 "Hardened the /adapt-mod Worker route matching and surfaced a clear re-deploy prompt if the Cloudflare Worker returns 'Prompt is required'.",

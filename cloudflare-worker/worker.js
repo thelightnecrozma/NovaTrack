@@ -408,9 +408,147 @@ const ADAPT_SYSTEM_PROMPT = [
     "Strict rules:",
     "- NEVER include WASM physics patches (PATCH_I32, registerSimWorker*, polytrack_physics.wasm, WebAssembly.instantiate). Remove them and note this in warnings.",
     "- Replace broken token-rewrite mixins (INSERT/REPLACEBETWEEN/REMOVEBETWEEN) or missing internal targets with clean DOM/event-based hooks or safe HEAD/TAIL/OVERRIDE mixins where possible.",
+    "- Export the mod using `export const polyMod = new MyMod();`, `export let polyMod = new MyMod();`, `export { polyMod };`, or `export default new MyMod();`.",
     "- Return ONLY a single valid JSON object with NO markdown fences or extra commentary:",
     '{"adaptedCode":"full refactored JS source","changesSummary":"Concise summary of what was changed","warnings":["Any remaining limitations or removed physics patches"]}',
 ].join("\n");
+
+function stripCodeFences(str) {
+    if (typeof str !== "string") return "";
+    let s = str.trim();
+    const fenceMatch = s.match(/^```(?:js|javascript|mjs|ts|json)?\s*\r?\n([\s\S]*?)\r?\n?```$/i);
+    if (fenceMatch) return fenceMatch[1].trim();
+    if (/^```(?:js|javascript|mjs|ts)?\s*\r?\n/i.test(s)) {
+        s = s.replace(/^```(?:js|javascript|mjs|ts)?\s*\r?\n/i, "");
+        s = s.replace(/\r?\n?```\s*$/, "");
+    }
+    return s.trim();
+}
+
+function validateAdaptedJs(code) {
+    const cleaned = stripCodeFences(code);
+    if (!cleaned) {
+        return { ok: false, reason: "AI returned empty code" };
+    }
+    if (cleaned.length < 20) {
+        return { ok: false, reason: "adapted code is too short" };
+    }
+    const hasExportOrCode =
+        /\bexport\s+(?:const|let|var)\s+polyMod\b/.test(cleaned) ||
+        /\bexport\s*\{[^}]*\bpolyMod\b[^}]*\}/.test(cleaned) ||
+        /\bexport\s+default\b/.test(cleaned) ||
+        /\bexport\s+(?:class|function|const|let|var)\b/.test(cleaned) ||
+        /\bextends\s+PolyMod\b/.test(cleaned) ||
+        /\bnew\s+PolyMod\b/.test(cleaned) ||
+        /\bpolyModLoader\b/.test(cleaned) ||
+        /\b(?:class|function)\s+[A-Za-z_$]/.test(cleaned) ||
+        /^\s*(?:const|let|var|\(\s*(?:function|\())/m.test(cleaned);
+    if (!hasExportOrCode) {
+        return { ok: false, reason: "output does not contain recognizable JavaScript mod code" };
+    }
+    const openBraces = (cleaned.match(/\{/g) || []).length;
+    const closeBraces = (cleaned.match(/\}/g) || []).length;
+    if (openBraces - closeBraces > 3) {
+        return { ok: false, reason: "output appears truncated (unclosed braces)" };
+    }
+    return { ok: true, code: cleaned };
+}
+
+function parseAdaptedModOutput(raw) {
+    if (typeof raw !== "string" || !raw.trim()) {
+        return { ok: false, reason: "AI returned empty output" };
+    }
+
+    // 1. Standard JSON response
+    const jsonObj = extractJsonObject(raw);
+    if (jsonObj && typeof jsonObj.adaptedCode === "string" && jsonObj.adaptedCode.trim()) {
+        const check = validateAdaptedJs(jsonObj.adaptedCode);
+        if (check.ok) {
+            return {
+                ok: true,
+                adaptedCode: check.code,
+                changesSummary:
+                    typeof jsonObj.changesSummary === "string" && jsonObj.changesSummary.trim()
+                        ? jsonObj.changesSummary.trim().slice(0, 600)
+                        : "Adapted mod for NovaTrack's PolyMod compatibility shim.",
+                warnings: Array.isArray(jsonObj.warnings)
+                    ? jsonObj.warnings
+                          .filter((w) => typeof w === "string" && w.trim())
+                          .map((w) => w.trim().slice(0, 240))
+                          .slice(0, 8)
+                    : [],
+            };
+        }
+        return { ok: false, reason: check.reason };
+    }
+
+    // 2. Fenced JavaScript code block(s) with optional surrounding prose
+    const fenceRe = /```(?:js|javascript|mjs|ts)?\s*\r?\n([\s\S]*?)```/gi;
+    let bestBlock = "";
+    let m;
+    while ((m = fenceRe.exec(raw)) !== null) {
+        const block = (m[1] || "").trim();
+        if (block.length > bestBlock.length) bestBlock = block;
+    }
+    if (bestBlock) {
+        const check = validateAdaptedJs(bestBlock);
+        if (check.ok) {
+            const prose = raw.replace(fenceRe, "").replace(/\s+/g, " ").trim();
+            return {
+                ok: true,
+                adaptedCode: check.code,
+                changesSummary: prose
+                    ? prose.slice(0, 600)
+                    : "Adapted mod for NovaTrack's PolyMod compatibility shim.",
+                warnings: [],
+            };
+        }
+        return { ok: false, reason: check.reason };
+    }
+
+    // 3. Unclosed markdown code fence (e.g. truncated response)
+    const openFence = raw.match(/```(?:js|javascript|mjs|ts)?\s*\r?\n([\s\S]+)$/i);
+    if (openFence) {
+        const check = validateAdaptedJs(openFence[1]);
+        if (check.ok) {
+            return {
+                ok: true,
+                adaptedCode: check.code,
+                changesSummary: "Adapted mod for NovaTrack's PolyMod compatibility shim.",
+                warnings: ["AI output omitted closing code fence; verify before running."],
+            };
+        }
+        return { ok: false, reason: check.reason };
+    }
+
+    // 4. Raw JS with possible leading/trailing explanation text
+    const lines = raw.split(/\r?\n/);
+    const startIdx = lines.findIndex((line) =>
+        /^\s*(?:import\b|export\b|class\b|function\b|const\b|let\b|var\b|\/\/|\/\*|\(\s*(?:function|\())/.test(line)
+    );
+    if (startIdx >= 0) {
+        let endIdx = lines.length - 1;
+        while (endIdx > startIdx && !/[;})'"`]\s*$/.test(lines[endIdx])) {
+            endIdx--;
+        }
+        const candidate = lines.slice(startIdx, endIdx + 1).join("\n").trim();
+        const check = validateAdaptedJs(candidate);
+        if (check.ok) {
+            const leadingProse = lines.slice(0, startIdx).join(" ").replace(/\s+/g, " ").trim();
+            return {
+                ok: true,
+                adaptedCode: check.code,
+                changesSummary: leadingProse
+                    ? leadingProse.slice(0, 600)
+                    : "Adapted mod for NovaTrack's PolyMod compatibility shim.",
+                warnings: [],
+            };
+        }
+        return { ok: false, reason: check.reason };
+    }
+
+    return { ok: false, reason: "response was not valid JSON or JavaScript code" };
+}
 
 async function handleAdaptMod(request, env, allowedOrigin) {
     let body;
@@ -444,7 +582,7 @@ async function handleAdaptMod(request, env, allowedOrigin) {
         `Original Mod Source:\n${code}`,
     ].join("\n\n");
 
-    let parsed = null;
+    let rawOutput = "";
     let provider = null;
 
     if (env?.GEMINI_API_KEY) {
@@ -461,7 +599,7 @@ async function handleAdaptMod(request, env, allowedOrigin) {
                 generationConfig: {
                     responseMimeType: "application/json",
                     temperature: 0.3,
-                    maxOutputTokens: 4096,
+                    maxOutputTokens: 6144,
                 },
             }),
         });
@@ -474,8 +612,7 @@ async function handleAdaptMod(request, env, allowedOrigin) {
             throw new Error(`Gemini API error (HTTP ${res.status})${errDetail}`);
         }
         const payload = await res.json();
-        const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        parsed = extractJsonObject(text);
+        rawOutput = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     } else if (env?.AI) {
         provider = "workers-ai";
         const response = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
@@ -484,13 +621,12 @@ async function handleAdaptMod(request, env, allowedOrigin) {
                 { role: "user", content: userPrompt },
             ],
             temperature: 0.3,
-            max_tokens: 2048,
+            max_tokens: 3500,
         });
-        const raw =
+        rawOutput =
             typeof response === "string"
                 ? response
                 : response?.response ?? response?.choices?.[0]?.message?.content ?? "";
-        parsed = extractJsonObject(raw);
     } else {
         return jsonResponse(
             { error: "Worker not configured: set GEMINI_API_KEY secret or bind Workers AI (AI)." },
@@ -499,31 +635,24 @@ async function handleAdaptMod(request, env, allowedOrigin) {
         );
     }
 
-    if (!parsed || typeof parsed.adaptedCode !== "string" || !parsed.adaptedCode.trim()) {
+    const parsed = parseAdaptedModOutput(rawOutput);
+    if (!parsed.ok) {
         return jsonResponse(
-            { error: "AI could not produce a valid adapted mod. Try again or simplify the mod." },
+            {
+                error: `AI could not produce a valid adapted mod (${parsed.reason}). Try again or simplify the mod.`,
+                reason: parsed.reason,
+            },
             502,
             allowedOrigin,
             provider
         );
     }
 
-    const changesSummary =
-        typeof parsed.changesSummary === "string" && parsed.changesSummary.trim()
-            ? parsed.changesSummary.trim().slice(0, 600)
-            : "Adapted mod for NovaTrack's PolyMod compatibility shim.";
-    const warnings = Array.isArray(parsed.warnings)
-        ? parsed.warnings
-              .filter((w) => typeof w === "string" && w.trim())
-              .map((w) => w.trim().slice(0, 240))
-              .slice(0, 8)
-        : [];
-
     return jsonResponse(
         {
             adaptedCode: parsed.adaptedCode,
-            changesSummary,
-            warnings,
+            changesSummary: parsed.changesSummary,
+            warnings: parsed.warnings,
         },
         200,
         allowedOrigin,

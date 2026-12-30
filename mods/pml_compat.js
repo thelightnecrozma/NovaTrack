@@ -55,16 +55,58 @@
             this.modAuthor = "Unknown";
             this.modDescription = "";
             this.iconSrc = "";
+            this.baseUrl = "";
             this.modBaseUrl = "";
-            this.touchGameplay = false;
+            this.savedLatest = false;
+            this.initialized = false;
             this.loaded = false;
             this.isLoaded = false;
+            this.manifest = null;
+            this.offlineMode = false;
+            this.touchGameplay = false;
+        }
+        setLoaded(val) {
+            const flag = Boolean(val);
+            this.loaded = flag;
+            this.isLoaded = flag;
         }
         preInit(_pml) {}
         init(_pml) {}
         postInit() {}
         onGameLoad() {}
         errorInit(_err) {}
+    }
+
+    function safeSetProp(obj, prop, val) {
+        if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return false;
+        try {
+            let cur = obj;
+            let desc = null;
+            while (cur && !desc) {
+                desc = Object.getOwnPropertyDescriptor(cur, prop) || null;
+                cur = Object.getPrototypeOf(cur);
+            }
+            if (desc) {
+                if ("get" in desc || "set" in desc) {
+                    if (typeof desc.set === "function") {
+                        obj[prop] = val;
+                        return true;
+                    }
+                    // Getter-only property (e.g. external PolyMod subclass in strict mode) — never throw
+                    return false;
+                }
+                if (desc.writable) {
+                    obj[prop] = val;
+                    return true;
+                }
+                return false;
+            }
+            if (!Object.isExtensible(obj)) return false;
+            obj[prop] = val;
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     function loadJson(key, fallback) {
@@ -586,15 +628,35 @@
                 }
             }
 
-            // Fallback: transform standard PolyMod ES module exports (`export const polyMod = ...` or `export default ...`)
-            let hasPolyModExport = /\bexport\s+(?:const|let|var)\s+polyMod\b/.test(mod.code || "");
-            let transformed = String(mod.code || "")
+            // Fallback: transform standard PolyMod ES module exports (`export const/let/var polyMod`, `export { polyMod }`, `export default`)
+            const rawCode = String(mod.code || "");
+            const namedExportMatch = rawCode.match(/\bexport\s*\{\s*([^}]+)\}/);
+            let exportedVarName = null;
+            if (namedExportMatch) {
+                const parts = namedExportMatch[1].split(",").map((s) => s.trim()).filter(Boolean);
+                for (const part of parts) {
+                    const aliasMatch = part.match(/^([A-Za-z_$][\w$]*)\s+as\s+(polyMod|default)$/);
+                    if (aliasMatch) {
+                        exportedVarName = aliasMatch[1];
+                        break;
+                    }
+                    if (part === "polyMod") {
+                        exportedVarName = "polyMod";
+                        break;
+                    }
+                }
+            }
+            const hasPolyModExport =
+                Boolean(exportedVarName) || /\bexport\s+(?:const|let|var)\s+polyMod\b/.test(rawCode);
+            let transformed = rawCode
                 .replace(/^\s*import\s+[\s\S]*?from\s+["'][^"']+["'];?/gm, "")
+                .replace(/\bexport\s*\{[^}]*\}\s*;?/g, "")
                 .replace(/\bexport\s+default\s+/g, "return ")
                 .replace(/\bexport\s+(class|function|const|let|var)\s+/g, "$1 ");
 
             if (hasPolyModExport) {
-                transformed += "\nreturn typeof polyMod !== 'undefined' ? polyMod : null;";
+                const targetVar = exportedVarName || "polyMod";
+                transformed += `\nreturn typeof ${targetVar} !== 'undefined' ? ${targetVar} : null;`;
             }
 
             const factory = new Function(
@@ -664,8 +726,11 @@
                 try {
                     const inst = await this._instantiateMod(mod);
                     if (inst) {
-                        if (mod.iconSrc && !inst.iconSrc) inst.iconSrc = mod.iconSrc;
-                        if (mod.sourceUrl && !inst.modBaseUrl) inst.modBaseUrl = mod.sourceUrl;
+                        if (mod.iconSrc && !inst.iconSrc) safeSetProp(inst, "iconSrc", mod.iconSrc);
+                        if (mod.sourceUrl) {
+                            if (!inst.modBaseUrl) safeSetProp(inst, "modBaseUrl", mod.sourceUrl);
+                            if (!inst.baseUrl) safeSetProp(inst, "baseUrl", mod.sourceUrl);
+                        }
                         const state = this.modRuntimeState.get(mod.id);
                         state.instance = inst;
 
@@ -675,8 +740,14 @@
                         if (typeof inst.init === "function") {
                             await inst.init(this);
                         }
-                        inst.loaded = true;
-                        inst.isLoaded = true;
+                        if (typeof inst.setLoaded === "function") {
+                            try {
+                                inst.setLoaded(true);
+                            } catch {}
+                        }
+                        safeSetProp(inst, "initialized", true);
+                        safeSetProp(inst, "loaded", true);
+                        safeSetProp(inst, "isLoaded", true);
                         loadedInstances.push({ mod, inst });
                     }
                 } catch (err) {
