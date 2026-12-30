@@ -1701,3 +1701,63 @@ input[type="text"]:focus-visible,
 .editor-ui .part-panel.nt-prefab-delete-mode > button.nt-prefab-tile:hover::after {
     background-color: rgba(220, 38, 38, 0.36);
 }
+
+/* =========================================================
+   Account Import: Automatic Record Sync Progress Toast
+   ========================================================= */
+.nt-record-sync-toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    min-width: 240px;
+    max-width: calc(100% - 24px);
+    padding: 10px 16px;
+    border-radius: 8px;
+    background-color: var(--nt-panel-elevated);
+    color: var(--nt-text);
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 10px 28px var(--nt-shadow);
+    border: 1px solid var(--nt-accent-border);
+    font-family: ForcedSquare, Arial, sans-serif;
+    text-align: center;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 280ms ease;
+}
+
+.nt-record-sync-toast.hidden {
+    display: none;
+}
+
+.nt-record-sync-toast.fading {
+    opacity: 0;
+}
+
+.nt-record-sync-text {
+    font-size: 19px;
+    line-height: 1.25;
+    color: var(--nt-text);
+    font-style: normal;
+}
+
+.nt-record-sync-toast.done .nt-record-sync-text {
+    color: var(--nt-accent-text);
+}
+
+.nt-record-sync-bar {
+    margin-top: 7px;
+    height: 4px;
+    width: 100%;
+    border-radius: 999px;
+    background-color: var(--nt-bg);
+    overflow: hidden;
+}
+
+.nt-record-sync-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background-color: var(--nt-accent);
+    transition: width 160ms ease;
+}

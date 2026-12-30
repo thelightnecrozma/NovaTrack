@@ -58218,6 +58218,13 @@ var GLOBAL_LEADERBOARD_API = null;
               , x = new Tu;
             w.syncUserProfile(x);
             const S = new qh(e,y,x,w)
+              , _ntSyncHook = (window.__ntRecordSyncDeps = {
+                storage: e,
+                trackManager: y,
+                networkManager: x,
+                profileManager: w,
+                recordManager: S
+            })
               , k = new te
               , E = new Ph(audioLoader)
               , T = new Lf

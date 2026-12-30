@@ -1543,7 +1543,8 @@
                             i.get(this, Sn, "f").setCarStyle(i.get(this, ne, "f").carStyle),
                             i.set(this, se, !1, "f"),
                             i.get(this, Wn, "m", ce).call(this),
-                            i.get(this, _n, "f").classList.remove("hidden");
+                            i.get(this, _n, "f").classList.remove("hidden"),
+                            window.ntSyncImportedAccountRecords?.(slotIdx);
                         } else {
                             i.get(this, On, "f").show(i.get(this, zn, "f").get("Failed to create user profile"), i.get(this, zn, "f").get("Ok"), ( () => {
                                 i.get(this, Wn, "m", t).call(this, token)

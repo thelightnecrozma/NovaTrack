@@ -471,8 +471,14 @@
 
     const CHANGELOG = [
         {
-            version: "v1.2.2",
+            version: "v1.2.3",
             latest: true,
+            summary:
+                "Added automatic personal-best record syncing right after importing an account — fetches best times across all official and built-in community tracks in rate-limit-friendly batches with a live progress toast while never overwriting faster local times.",
+        },
+        {
+            version: "v1.2.2",
+            latest: false,
             summary:
                 "Fixed Editor minimap reference image upload so uploaded pictures render clearly behind track dots/grid (with a clear button); updated the Garage AI Design top-bar icon to monochrome white and tucked the AI Designer panel into the top-right corner; upgraded AI livery prompts for cohesive 60/30/10 motorsport designs; updated README credits for cwcinc and Kodub.",
         },
