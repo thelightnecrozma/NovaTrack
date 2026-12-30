@@ -51,6 +51,11 @@
         );
     }
 
+    function hexToRgba(hex, alpha) {
+        const [r, g, b] = hexToRgb(hex);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
     function relativeLuminance(hex) {
         const [r, g, b] = hexToRgb(hex).map((v) => {
             const s = v / 255;
@@ -59,11 +64,10 @@
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
 
-    // Darken bright accents for crisp WCAG-friendly contrast on light surfaces
     function darkenForLightBg(hex) {
         let candidate = hex;
         for (let step = 0; step < 8 && relativeLuminance(candidate) > 0.2; step++) {
-            candidate = mixHex(candidate, "#111827", 0.18);
+            candidate = mixHex(candidate, "#1A150A", 0.18);
         }
         return candidate;
     }
@@ -91,24 +95,43 @@
     function deriveTokens(hex, mode) {
         const [r, g, b] = hexToRgb(hex);
         const isLight = mode === "light";
+        const isDefaultGold = hex === DEFAULT_ACCENT;
         const isVeryLightAccent = relativeLuminance(hex) > 0.72;
-        const ink = relativeLuminance(hex) > 0.34 ? "#0A0D12" : "#F5F5F7";
+        const ink = relativeLuminance(hex) > 0.34 ? "#1A150A" : "#F5F5F7";
 
         if (isLight) {
+            const bg = isDefaultGold ? "#F6F3EC" : mixHex("#F4F5F7", hex, 0.045);
+            const panel = "#FFFFFF";
+            const panelAlt = isDefaultGold ? "#FAF7F0" : mixHex("#F8F9FA", hex, 0.04);
+            const panelElevated = isDefaultGold ? "#EFE9DC" : mixHex("#EAECEF", hex, 0.075);
             const textAccent = darkenForLightBg(hex);
-            const hover = isVeryLightAccent ? "#374151" : mixHex(hex, "#111827", 0.12);
+            const hover = isVeryLightAccent ? "#374151" : mixHex(hex, "#1A150A", 0.12);
             const logoFill = isVeryLightAccent ? "#374151" : hex;
-            const logoStroke = hex === DEFAULT_ACCENT ? "#5C4300" : mixHex(hex, "#111827", 0.65);
+            const logoStroke = isDefaultGold ? "#5C4300" : mixHex(hex, "#111827", 0.65);
+
             return {
+                bg,
+                panel,
+                panelAlt,
+                panelElevated,
+                surfaceTransparent: hexToRgba(panelElevated, 0.92),
+                overlay: hexToRgba(bg, 0.94),
+                overlayTracks: hexToRgba(bg, 0.96),
+                overlayModal: "rgba(26, 21, 10, 0.42)",
                 accent: hex,
                 hover,
                 textAccent,
-                border: isVeryLightAccent ? "rgba(17, 24, 39, 0.26)" : `rgba(${r}, ${g}, ${b}, 0.48)`,
-                borderStrong: isVeryLightAccent ? "rgba(17, 24, 39, 0.58)" : `rgba(${r}, ${g}, ${b}, 0.82)`,
-                glow: isVeryLightAccent ? "rgba(17, 24, 39, 0.18)" : `rgba(${r}, ${g}, ${b}, 0.32)`,
+                tint: isVeryLightAccent ? "rgba(17, 24, 39, 0.05)" : `rgba(${r}, ${g}, ${b}, 0.10)`,
+                tintHover: isVeryLightAccent ? "rgba(17, 24, 39, 0.11)" : `rgba(${r}, ${g}, ${b}, 0.20)`,
+                border: isVeryLightAccent ? "rgba(17, 24, 39, 0.16)" : `rgba(${r}, ${g}, ${b}, 0.30)`,
+                borderStrong: isVeryLightAccent ? "rgba(17, 24, 39, 0.42)" : `rgba(${r}, ${g}, ${b}, 0.65)`,
+                glow: isVeryLightAccent ? "rgba(17, 24, 39, 0.16)" : `rgba(${r}, ${g}, ${b}, 0.28)`,
                 glowSoft: isVeryLightAccent ? "rgba(17, 24, 39, 0.08)" : `rgba(${r}, ${g}, ${b}, 0.22)`,
-                surface: isVeryLightAccent ? "#E5E7EB" : mixHex("#FFFFFF", hex, 0.18),
-                surfaceActive: isVeryLightAccent ? "#D1D5DB" : mixHex("#FFFFFF", hex, 0.3),
+                surface: isVeryLightAccent ? "#E5E7EB" : mixHex("#FFFFFF", hex, 0.20),
+                surfaceActive: isVeryLightAccent ? "#D1D5DB" : mixHex("#FFFFFF", hex, 0.34),
+                tabCover: "rgba(20, 17, 12, 0.68)",
+                tabCoverBottom: "rgba(20, 17, 12, 0.84)",
+                tabCoverSelected: isVeryLightAccent ? "rgba(17, 24, 39, 0.28)" : `rgba(${r}, ${g}, ${b}, 0.26)`,
                 ink,
                 logoFill,
                 logoStroke,
@@ -116,18 +139,37 @@
             };
         }
 
-        const hover = hex === DEFAULT_ACCENT ? "#FFD166" : mixHex(hex, "#FFFFFF", 0.24);
-        const logoStroke = hex === DEFAULT_ACCENT ? "#5C4300" : mixHex(hex, "#000000", 0.62);
+        // Rich accent-derived warm dark surfaces (exact bronze/amber-charcoal for default Nova Gold)
+        const bg = isDefaultGold ? "#17140E" : mixHex("#111114", hex, 0.055);
+        const panel = isDefaultGold ? "#221D14" : mixHex("#1A1A1E", hex, 0.085);
+        const panelAlt = isDefaultGold ? "#272117" : mixHex("#1F1F24", hex, 0.095);
+        const panelElevated = isDefaultGold ? "#2C2518" : mixHex("#24242A", hex, 0.115);
+        const hover = isDefaultGold ? "#FFD166" : mixHex(hex, "#FFFFFF", 0.24);
+        const logoStroke = isDefaultGold ? "#5C4300" : mixHex(hex, "#000000", 0.62);
+
         return {
+            bg,
+            panel,
+            panelAlt,
+            panelElevated,
+            surfaceTransparent: hexToRgba(bg, 0.88),
+            overlay: hexToRgba(bg, 0.90),
+            overlayTracks: hexToRgba(bg, 0.94),
+            overlayModal: hexToRgba(bg, 0.76),
             accent: hex,
             hover,
             textAccent: hover,
-            border: `rgba(${r}, ${g}, ${b}, 0.35)`,
-            borderStrong: `rgba(${r}, ${g}, ${b}, 0.72)`,
-            glow: `rgba(${r}, ${g}, ${b}, 0.42)`,
-            glowSoft: `rgba(${r}, ${g}, ${b}, 0.15)`,
-            surface: mixHex("#0E1117", hex, 0.16),
-            surfaceActive: mixHex("#0E1117", hex, 0.26),
+            tint: `rgba(${r}, ${g}, ${b}, 0.10)`,
+            tintHover: `rgba(${r}, ${g}, ${b}, 0.18)`,
+            border: `rgba(${r}, ${g}, ${b}, 0.20)`,
+            borderStrong: `rgba(${r}, ${g}, ${b}, 0.50)`,
+            glow: `rgba(${r}, ${g}, ${b}, 0.34)`,
+            glowSoft: `rgba(${r}, ${g}, ${b}, 0.18)`,
+            surface: mixHex(panelElevated, hex, 0.18),
+            surfaceActive: mixHex(panelElevated, hex, 0.30),
+            tabCover: hexToRgba(bg, 0.78),
+            tabCoverBottom: hexToRgba(bg, 0.92),
+            tabCoverSelected: `rgba(${r}, ${g}, ${b}, 0.22)`,
             ink,
             logoFill: hover,
             logoStroke,
@@ -201,20 +243,34 @@
         const style = root.style;
 
         root.setAttribute("data-mode", currentMode);
+        style.setProperty("--nt-bg", tokens.bg);
+        style.setProperty("--nt-panel", tokens.panel);
+        style.setProperty("--nt-panel-alt", tokens.panelAlt);
+        style.setProperty("--nt-panel-elevated", tokens.panelElevated);
+        style.setProperty("--nt-surface-transparent", tokens.surfaceTransparent);
+        style.setProperty("--nt-overlay", tokens.overlay);
+        style.setProperty("--nt-overlay-tracks", tokens.overlayTracks);
+        style.setProperty("--nt-overlay-modal", tokens.overlayModal);
+
         style.setProperty("--nt-accent", tokens.accent);
         style.setProperty("--nt-accent-hover", tokens.hover);
         style.setProperty("--nt-accent-text", tokens.textAccent);
+        style.setProperty("--nt-accent-tint", tokens.tint);
+        style.setProperty("--nt-accent-tint-hover", tokens.tintHover);
         style.setProperty("--nt-accent-border", tokens.border);
         style.setProperty("--nt-accent-border-strong", tokens.borderStrong);
         style.setProperty("--nt-accent-glow", tokens.glow);
         style.setProperty("--nt-accent-glow-soft", tokens.glowSoft);
         style.setProperty("--nt-accent-surface", tokens.surface);
         style.setProperty("--nt-accent-surface-active", tokens.surfaceActive);
+        style.setProperty("--nt-tab-cover", tokens.tabCover);
+        style.setProperty("--nt-tab-cover-bottom", tokens.tabCoverBottom);
+        style.setProperty("--nt-tab-cover-selected", tokens.tabCoverSelected);
         style.setProperty("--nt-accent-ink", tokens.ink);
 
         const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
-            themeMeta.setAttribute("content", currentMode === "light" ? "#F4F5F7" : tokens.accent);
+            themeMeta.setAttribute("content", currentMode === "light" ? tokens.bg : tokens.accent);
         }
 
         if (persist) {
@@ -246,9 +302,9 @@
     // Apply both saved mode and accent immediately before first paint (zero flash)
     applyTheme(currentHex, false);
 
-    function buildModeToggle() {
+    function buildModeToggle(isNativeSettings = false) {
         const group = document.createElement("div");
-        group.className = "nt-mode-toggle";
+        group.className = isNativeSettings ? "button-wrapper nt-settings-mode-wrapper" : "nt-mode-toggle";
         group.setAttribute("role", "group");
         group.setAttribute("aria-label", "Display mode");
 
@@ -258,7 +314,7 @@
         ]) {
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "button nt-mode-btn";
+            btn.className = isNativeSettings ? "button nt-mode-btn nt-settings-btn" : "button nt-mode-btn";
             btn.dataset.mode = opt.mode;
             btn.textContent = opt.label;
             if (opt.mode === currentMode) btn.classList.add("selected");
@@ -272,14 +328,14 @@
         return group;
     }
 
-    function buildThemeControls() {
+    function buildThemeControls(isNativeSettings = false) {
         const wrap = document.createElement("div");
-        wrap.className = "nt-theme-presets";
+        wrap.className = isNativeSettings ? "button-wrapper nt-theme-presets nt-settings-presets" : "nt-theme-presets";
 
         for (const preset of PRESETS) {
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "button nt-theme-btn";
+            btn.className = isNativeSettings ? "button nt-theme-btn nt-settings-btn" : "button nt-theme-btn";
             btn.dataset.hex = preset.hex;
             if (preset.hex === currentHex) btn.classList.add("selected");
 
@@ -297,7 +353,9 @@
         }
 
         const customLabel = document.createElement("label");
-        customLabel.className = "nt-theme-custom-wrap";
+        customLabel.className = isNativeSettings
+            ? "button nt-theme-custom-wrap nt-settings-btn"
+            : "nt-theme-custom-wrap";
         customLabel.title = "Pick a custom accent color";
 
         const colorInput = document.createElement("input");
@@ -342,13 +400,25 @@
         heading.id = "nt-theme-settings-heading";
         heading.textContent = "Color Theme";
 
-        const controls = buildThemeControls();
-        controls.id = "nt-theme-settings-controls";
-        controls.insertBefore(buildModeToggle(), controls.firstChild);
+        // Native-style setting row for Dark / Light mode (matches Gameplay rows)
+        const modeRow = document.createElement("div");
+        modeRow.id = "nt-theme-settings-mode";
+        modeRow.className = "setting";
+        const modeLabel = document.createElement("p");
+        modeLabel.textContent = "Appearance";
+        modeRow.appendChild(modeLabel);
+        modeRow.appendChild(buildModeToggle(true));
+
+        // Native-style wrappable setting row for accent presets + Custom picker (matches Language row)
+        const presetsRow = document.createElement("div");
+        presetsRow.id = "nt-theme-settings-controls";
+        presetsRow.className = "setting wrappable nt-settings-presets-row";
+        presetsRow.appendChild(buildThemeControls(true));
 
         const firstChild = container.firstChild;
         container.insertBefore(heading, firstChild);
-        container.insertBefore(controls, firstChild);
+        container.insertBefore(modeRow, firstChild);
+        container.insertBefore(presetsRow, firstChild);
     }
 
     function ensureMenuBarThemeButton() {
@@ -356,7 +426,6 @@
         const bar = menuUi?.querySelector(":scope > .button-bar");
         if (!menuUi || !bar || bar.querySelector("#nt-theme-bar-btn")) return;
 
-        // Wait until the game has populated the bar (including .right links) so button order stays consistent
         const firstRight = bar.querySelector(".right");
         if (!firstRight) return;
 
@@ -385,9 +454,9 @@
         title.textContent = "Color Theme";
 
         headerRow.appendChild(title);
-        headerRow.appendChild(buildModeToggle());
+        headerRow.appendChild(buildModeToggle(false));
         popover.appendChild(headerRow);
-        popover.appendChild(buildThemeControls());
+        popover.appendChild(buildThemeControls(false));
 
         popover.addEventListener("click", (e) => e.stopPropagation());
 
@@ -409,7 +478,8 @@
     function startObserver() {
         const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
-            themeMeta.setAttribute("content", currentMode === "light" ? "#F4F5F7" : currentHex);
+            const tokens = deriveTokens(currentHex, currentMode);
+            themeMeta.setAttribute("content", currentMode === "light" ? tokens.bg : tokens.accent);
         }
         hookUI();
         const target = document.getElementById("ui") || document.body;

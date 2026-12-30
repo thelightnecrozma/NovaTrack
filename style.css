@@ -1,32 +1,41 @@
 /* =========================================================
-   NovaTrack Dynamic Theme System (Dark & Light + Accents)
+   NovaTrack Warm Gold-Forward Theme System
+   Dynamically adapts surfaces & accents via mods/theme_switcher.js
    Uses :root:root to override late-injected bundle defaults
    ========================================================= */
 :root:root {
-    /* Core NovaTrack theme tokens (Dark Mode default; accent overridden by mods/theme_switcher.js) */
-    --nt-bg: #0a0d12;
-    --nt-panel: #0e1117;
-    --nt-panel-elevated: #141821;
-    --nt-text: #f5f5f7;
-    --nt-text-disabled: #6b6e78;
-    --nt-surface-transparent: rgba(10, 13, 18, 0.86);
-    --nt-overlay: rgba(10, 13, 18, 0.88);
-    --nt-overlay-modal: rgba(10, 13, 18, 0.72);
-    --nt-overlay-tracks: rgba(10, 13, 18, 0.92);
-    --nt-button-disabled: #1a1d24;
-    --nt-subtle-border: rgba(255, 255, 255, 0.08);
-    --nt-shadow: rgba(0, 0, 0, 0.8);
+    /* Core warm bronze/amber-charcoal tokens (Dark Mode Nova Gold default) */
+    --nt-bg: #17140e;
+    --nt-panel: #221d14;
+    --nt-panel-alt: #272117;
+    --nt-panel-elevated: #2c2518;
+    --nt-text: #f7f4ec;
+    --nt-text-disabled: #8a8272;
+    --nt-surface-transparent: rgba(23, 20, 14, 0.88);
+    --nt-overlay: rgba(23, 20, 14, 0.90);
+    --nt-overlay-modal: rgba(18, 15, 10, 0.76);
+    --nt-overlay-tracks: rgba(23, 20, 14, 0.94);
+    --nt-button-disabled: #242018;
+    --nt-subtle-border: rgba(255, 255, 255, 0.06);
+    --nt-inner-highlight: rgba(255, 248, 225, 0.07);
+    --nt-shadow: rgba(0, 0, 0, 0.45);
 
     --nt-accent: #f5c542;
     --nt-accent-hover: #ffd166;
     --nt-accent-text: #ffd166;
-    --nt-accent-border: rgba(245, 197, 66, 0.35);
-    --nt-accent-border-strong: rgba(245, 197, 66, 0.72);
-    --nt-accent-glow: rgba(245, 197, 66, 0.42);
-    --nt-accent-glow-soft: rgba(245, 197, 66, 0.15);
-    --nt-accent-surface: #2c2414;
-    --nt-accent-surface-active: #3d3119;
-    --nt-accent-ink: #0a0d12;
+    --nt-accent-tint: rgba(245, 197, 66, 0.10);
+    --nt-accent-tint-hover: rgba(245, 197, 66, 0.18);
+    --nt-accent-border: rgba(245, 197, 66, 0.20);
+    --nt-accent-border-strong: rgba(245, 197, 66, 0.50);
+    --nt-accent-glow: rgba(245, 197, 66, 0.34);
+    --nt-accent-glow-soft: rgba(245, 197, 66, 0.18);
+    --nt-accent-surface: #3d321c;
+    --nt-accent-surface-active: #504122;
+    --nt-accent-ink: #1a150a;
+
+    --nt-tab-cover: rgba(23, 20, 14, 0.78);
+    --nt-tab-cover-bottom: rgba(23, 20, 14, 0.92);
+    --nt-tab-cover-selected: rgba(245, 197, 66, 0.22);
 
     /* Game UI variable bindings */
     --text-color: var(--nt-text);
@@ -35,25 +44,27 @@
     --surface-secondary-color: var(--nt-panel);
     --surface-tertiary-color: var(--nt-bg);
     --surface-transparent-color: var(--nt-surface-transparent);
-    --button-color: var(--nt-panel);
+    --button-color: var(--nt-panel-elevated);
     --button-hover-color: var(--nt-accent-surface);
     --button-active-color: var(--nt-accent-surface-active);
     --button-disabled-color: var(--nt-button-disabled);
 }
 
 :root:root[data-mode="light"] {
-    --nt-bg: #f4f5f7;
+    --nt-bg: #f6f3ec;
     --nt-panel: #ffffff;
-    --nt-panel-elevated: #e8eaef;
-    --nt-text: #111827;
-    --nt-text-disabled: #9ca3af;
-    --nt-surface-transparent: rgba(255, 255, 255, 0.9);
-    --nt-overlay: rgba(244, 245, 247, 0.94);
-    --nt-overlay-modal: rgba(17, 24, 39, 0.42);
-    --nt-overlay-tracks: rgba(244, 245, 247, 0.95);
-    --nt-button-disabled: #e5e7eb;
-    --nt-subtle-border: #e5e7eb;
-    --nt-shadow: rgba(17, 24, 39, 0.16);
+    --nt-panel-alt: #faf7f0;
+    --nt-panel-elevated: #efe9dc;
+    --nt-text: #1a150a;
+    --nt-text-disabled: #9a9284;
+    --nt-surface-transparent: rgba(239, 233, 220, 0.92);
+    --nt-overlay: rgba(246, 243, 236, 0.94);
+    --nt-overlay-modal: rgba(26, 21, 10, 0.42);
+    --nt-overlay-tracks: rgba(246, 243, 236, 0.96);
+    --nt-button-disabled: #e6e0d4;
+    --nt-subtle-border: rgba(26, 21, 10, 0.08);
+    --nt-inner-highlight: rgba(255, 255, 255, 0.7);
+    --nt-shadow: rgba(26, 21, 10, 0.14);
 }
 
 html, body {
@@ -70,6 +81,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
     background-color: var(--nt-accent) !important;
+    border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -83,17 +95,17 @@ body {
 
 /* Override hardcoded blue/purple overlays & chrome from main.bundle.js */
 .loading-ui > div {
-    border: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel-elevated) !important;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 8px 24px var(--nt-shadow);
 }
 
 .loading-ui > div > div {
     background-color: var(--nt-bg) !important;
-    border: 1px solid var(--nt-accent-border);
 }
 
 .loading-ui > div > div > div {
     background-color: var(--nt-accent) !important;
-    box-shadow: 0 0 10px var(--nt-accent-glow) !important;
+    box-shadow: 0 0 12px var(--nt-accent-glow) !important;
 }
 
 .loading-screen-ui.background,
@@ -107,171 +119,165 @@ body {
 }
 
 .hint-ui {
-    text-shadow: 2px 2px 0 var(--nt-bg), 0 0 8px var(--nt-accent-glow) !important;
+    text-shadow: 2px 2px 0 var(--nt-bg), 0 0 10px var(--nt-accent-glow) !important;
 }
 
 .time-bar-ui > .bar > div > .fill {
     background-color: var(--nt-accent) !important;
 }
 
-/* Global button accent, transitions & focus states */
+/* Global layered buttons (soft depth, no wireframe outlines) */
 .button {
-    border-bottom: 3px solid var(--nt-accent-border);
-    transition: color 0.16s ease, filter 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    border: none;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight);
+    transition: color 0.16s ease, filter 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .button:disabled {
-    border-bottom-color: var(--nt-subtle-border);
+    box-shadow: none;
 }
 
 .button::after {
-    border-bottom: 3px solid var(--nt-accent-hover) !important;
+    border-bottom: 2px solid var(--nt-accent) !important;
 }
 
 .button:not(:disabled):hover {
     color: var(--nt-accent-text);
-    border-bottom-color: var(--nt-accent-hover);
 }
 
 .button:not(:disabled):focus-visible {
     color: var(--nt-accent-text);
-    box-shadow: inset 0 -3px 0 var(--nt-accent-hover), 0 0 10px var(--nt-accent-glow);
+    box-shadow: inset 0 -2px 0 var(--nt-accent), 0 0 12px var(--nt-accent-glow);
 }
 
-/* Main Menu chrome */
+/* =========================================================
+   Main Menu (Warm Gold-Forward Layered Tiles)
+   ========================================================= */
 .menu-ui > .logo {
-    -webkit-filter: drop-shadow(0 0 14px var(--nt-accent-glow)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) !important;
-    filter: drop-shadow(0 0 14px var(--nt-accent-glow)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) !important;
+    -webkit-filter: drop-shadow(0 0 18px var(--nt-accent-glow)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7)) !important;
+    filter: drop-shadow(0 0 18px var(--nt-accent-glow)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7)) !important;
     transition: filter 0.2s ease, opacity 0.25s ease-out;
 }
 
 .menu-ui .button-image {
-    border: 1px solid var(--nt-accent-border);
-    border-bottom: 3px solid var(--nt-accent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    transition: transform 0.18s ease, border-color 0.18s ease, filter 0.18s ease, background-color 0.18s ease;
+    background-color: var(--nt-panel-elevated);
+    background-image: linear-gradient(180deg, var(--nt-accent-tint) 0%, rgba(0, 0, 0, 0) 100%);
+    border: none;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 8px 20px var(--nt-shadow);
+    transition: transform 0.18s ease, filter 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .menu-ui .button-image:not(:disabled):hover,
 .menu-ui .button-image:not(:disabled):focus-visible {
-    border-color: var(--nt-accent-hover);
-    filter: drop-shadow(0 0 14px var(--nt-accent-glow));
+    transform: translateY(-4px);
+    background-image: linear-gradient(180deg, var(--nt-accent-tint-hover) 0%, rgba(0, 0, 0, 0) 100%);
+    filter: drop-shadow(0 8px 20px var(--nt-accent-glow));
 }
 
 .menu-ui .button-image:not(:disabled):hover > p,
 .menu-ui .button-image:not(:disabled):focus-visible > p {
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
 }
 
 .menu-ui > .button-bar {
-    border-top: 2px solid var(--nt-accent-border);
-}
-
-.menu-ui > .button-bar > button,
-.menu-ui > .button-bar > a {
-    border-bottom: 2px solid var(--nt-accent-border);
-}
-
-.menu-ui > .button-bar > button:not(:disabled):hover,
-.menu-ui > .button-bar > a:not(.disabled):hover {
-    border-bottom-color: var(--nt-accent-hover);
+    background-color: var(--nt-surface-transparent) !important;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 -4px 16px var(--nt-shadow);
 }
 
 .menu-ui > .warning-message > a {
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
 }
 
 .menu-ui > .info > a:hover,
 .menu-ui > .info > a:focus-visible,
 .menu-ui > .warning-message > a:hover,
 .menu-ui > .warning-message > a:focus-visible {
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
 }
 
-/* HUD Polish (Speedometer, Timer, Game Toolbar) */
+/* =========================================================
+   HUD Polish (Speedometer, Timer, Game Toolbar)
+   ========================================================= */
 .speedometer-ui > .box {
-    border-top: 2px solid var(--nt-accent);
-    border-left: 2px solid var(--nt-accent-border);
+    box-shadow: inset 0 2px 0 var(--nt-accent), 0 4px 14px var(--nt-shadow);
 }
 
 .speedometer-ui.up > .box {
-    border-top: none;
-    border-bottom: 2px solid var(--nt-accent);
-}
-
-.timer-ui > div > .time {
-    border-top: 2px solid var(--nt-accent-border);
+    box-shadow: inset 0 -2px 0 var(--nt-accent), 0 4px 14px var(--nt-shadow);
 }
 
 .timer-ui > .center > .time {
-    border-top: 2px solid var(--nt-accent);
-}
-
-.timer-ui.up > div > .time {
-    border-top: none;
-    border-bottom: 2px solid var(--nt-accent-border);
+    box-shadow: inset 0 2px 0 var(--nt-accent);
 }
 
 .timer-ui.up > .center > .time {
-    border-bottom: 2px solid var(--nt-accent);
+    box-shadow: inset 0 -2px 0 var(--nt-accent);
 }
 
 .game-toolbar-ui > .info-container {
-    border-top: 2px solid var(--nt-accent);
+    box-shadow: inset 0 2px 0 var(--nt-accent);
 }
 
 .game-toolbar-ui.up > .info-container {
-    border-top: none;
-    border-bottom: 2px solid var(--nt-accent);
+    box-shadow: inset 0 -2px 0 var(--nt-accent);
 }
 
-.game-toolbar-ui > .button-container {
-    border-top: 1px solid var(--nt-accent-border);
-}
-
-/* Leaderboard & Track Info */
+/* =========================================================
+   Leaderboard & Track Info (Alternating Warm Rows, No Wireframes)
+   ========================================================= */
 .leaderboard-ui {
-    border: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel-elevated) !important;
+    box-shadow: 0 10px 30px var(--nt-shadow);
 }
 
 .leaderboard-ui > h2,
 .track-info-ui > .side-panel > h2 {
-    color: var(--nt-accent-hover) !important;
+    color: var(--nt-accent-text) !important;
 }
 
 .leaderboard-ui > .container {
-    border-top: 1px solid var(--nt-accent-border);
-    border-bottom: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel) !important;
+    box-shadow: inset 0 1px 0 var(--nt-subtle-border), inset 0 -1px 0 var(--nt-subtle-border);
 }
 
 .leaderboard-ui > .container > button.main {
-    border-bottom: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel);
+    box-shadow: none;
+    border-bottom: 1px solid var(--nt-subtle-border);
+}
+
+.leaderboard-ui > .container > button.main:nth-child(even) {
+    background-color: var(--nt-panel-alt);
+}
+
+.leaderboard-ui > .container > button.main:hover {
+    background-color: var(--nt-accent-surface);
 }
 
 .leaderboard-ui > .container > button.main.self:not(:focus-visible) {
     background-color: var(--nt-accent-surface) !important;
-    border-left: 4px solid var(--nt-accent) !important;
+    box-shadow: inset 4px 0 0 var(--nt-accent) !important;
 }
 
 .leaderboard-ui > .container > button.main.selected {
     background-color: var(--nt-accent-surface-active) !important;
-    border-left: 4px solid var(--nt-accent-hover) !important;
+    box-shadow: inset 4px 0 0 var(--nt-accent-hover) !important;
 }
 
 .leaderboard-ui > .container > button.main > div > .position {
-    color: var(--nt-accent-hover);
+    color: var(--nt-accent-text);
 }
 
 .leaderboard-ui > .pages > button.page {
-    border-bottom: 2px solid var(--nt-accent-border);
+    background-color: var(--nt-panel);
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight);
 }
 
 .leaderboard-ui > .pages > button.page.selected {
     background-color: var(--nt-accent) !important;
     color: var(--nt-accent-ink) !important;
-    border-bottom-color: var(--nt-accent-hover);
     font-weight: bold;
-    box-shadow: 0 0 10px var(--nt-accent-glow);
+    box-shadow: 0 2px 12px var(--nt-accent-glow);
 }
 
 .leaderboard-ui > .pages > button.page.selected::after {
@@ -279,96 +285,152 @@ body {
 }
 
 .track-info-ui > .side-panel {
-    border-right: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel-elevated) !important;
+    box-shadow: 4px 0 20px var(--nt-shadow);
 }
 
 .track-info-ui > .side-panel > .divider {
-    border-top-color: var(--nt-accent-border) !important;
+    border-top-color: var(--nt-subtle-border) !important;
 }
 
-/* Track Selection (Map Picker) */
+.track-info-ui > .side-panel > .button.play:not(:disabled) {
+    background-color: var(--nt-accent) !important;
+    color: var(--nt-accent-ink) !important;
+    font-weight: bold;
+    box-shadow: 0 4px 16px var(--nt-accent-glow);
+}
+
+.track-info-ui > .side-panel > .button.play:not(:disabled)::after {
+    background-color: var(--nt-accent-hover) !important;
+    border-bottom: none !important;
+}
+
+.track-info-ui > .side-panel > .button.play:not(:disabled):hover {
+    color: var(--nt-accent-ink) !important;
+    filter: brightness(1.06);
+}
+
+.track-info-ui > .side-panel > .button.play:not(:disabled) > img {
+    filter: brightness(0) opacity(0.9);
+}
+
+/* =========================================================
+   Map Chooser (Warm Gold-Tinted Cards + Duotone Category Tabs)
+   ========================================================= */
 .track-selection-ui > .bar {
-    border-bottom: 2px solid var(--nt-accent-border);
+    background-color: var(--nt-panel-elevated) !important;
+    box-shadow: 0 4px 16px var(--nt-shadow);
 }
 
 .track-selection-ui .category-container {
-    border-bottom: 2px solid var(--nt-accent-border);
+    background-color: var(--nt-panel) !important;
+    box-shadow: 0 4px 14px var(--nt-shadow);
 }
 
 .track-selection-ui .category-container > button {
-    text-shadow: 2px 2px 0 var(--nt-bg), 0 0 10px #000, 0 0 10px #000 !important;
+    color: #f7f4ec !important;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+}
+
+/* Blend raw category photos into a cohesive dark-accent duotone look */
+.track-selection-ui .category-container > button::before {
+    filter: blur(2.5px) grayscale(70%) sepia(35%) brightness(0.62) !important;
+    opacity: 0.72;
+    transition: filter 0.22s ease, transform 0.22s ease, opacity 0.22s ease !important;
+}
+
+.track-selection-ui .category-container > button:hover::before {
+    filter: blur(1.5px) grayscale(50%) sepia(35%) brightness(0.75) !important;
+    opacity: 0.85;
+    transform: scale(1.05);
+}
+
+.track-selection-ui .category-container > button.selected::before {
+    filter: blur(1px) grayscale(40%) sepia(40%) brightness(0.78) !important;
+    opacity: 0.9;
 }
 
 .track-selection-ui .category-container > button > .cover {
-    background-color: rgba(10, 13, 18, 0.78) !important;
+    background: linear-gradient(180deg, var(--nt-tab-cover) 0%, var(--nt-tab-cover-bottom) 100%) !important;
+    transition: background 0.22s ease, opacity 0.22s ease !important;
 }
 
 .track-selection-ui .category-container > button:hover > .cover {
-    background-color: rgba(20, 24, 33, 0.5) !important;
-}
-
-.track-selection-ui .category-container > button:active > .cover {
-    background-color: rgba(14, 17, 23, 0.6) !important;
+    background: linear-gradient(180deg, var(--nt-tab-cover-selected) 0%, var(--nt-tab-cover) 100%) !important;
 }
 
 .track-selection-ui .category-container > button.selected > .cover {
-    background-color: transparent !important;
+    background: linear-gradient(180deg, var(--nt-tab-cover-selected) 0%, var(--nt-tab-cover) 100%) !important;
 }
 
 .track-selection-ui .category-container > button.selected {
     color: var(--nt-accent-hover) !important;
 }
 
+.track-selection-ui .category-container > button.selected::after {
+    border-bottom: 3px solid var(--nt-accent) !important;
+}
+
 .track-selection-ui.with-background .tracks-container {
-    background-color: rgba(10, 13, 18, 0.92) !important;
+    background-color: var(--nt-overlay-tracks) !important;
 }
 
 .track-selection-ui .tracks-container .track > .button {
-    border: 1px solid var(--nt-accent-border);
-    border-bottom: 3px solid var(--nt-accent);
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    background-color: var(--nt-panel-elevated);
+    background-image: linear-gradient(180deg, var(--nt-accent-tint) 0%, rgba(0, 0, 0, 0) 65%);
+    border: none;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 6px 18px var(--nt-shadow);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, filter 0.16s ease;
 }
 
 .track-selection-ui .tracks-container .track > .button:hover,
 .track-selection-ui .tracks-container .track > .button:focus-visible {
-    border-color: var(--nt-accent);
-    border-bottom-color: var(--nt-accent-hover);
-    box-shadow: 0 0 14px var(--nt-accent-glow);
+    transform: translateY(-3px);
+    background-image: linear-gradient(180deg, var(--nt-accent-tint-hover) 0%, var(--nt-accent-tint) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px var(--nt-accent-glow);
 }
 
 .track-selection-ui .tracks-container .track > .button > .track-title {
-    border-bottom: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel);
+    box-shadow: inset 0 -1px 0 var(--nt-subtle-border);
 }
 
 .track-selection-ui .tracks-container .track > .button > .record {
-    border-top: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel);
+    box-shadow: inset 0 1px 0 var(--nt-subtle-border);
 }
 
-/* Editor UI (Top Bar, Sidebars, Part Panels, Modals) */
+/* =========================================================
+   Editor UI (Warm Elevated Buttons, Cohesive Toolbars & Part Picker)
+   ========================================================= */
 .editor-ui > .top > .button-bar {
     background-color: var(--nt-panel-elevated) !important;
-    border-bottom: 2px solid var(--nt-accent-border);
+    box-shadow: 0 4px 16px var(--nt-shadow);
 }
 
 .editor-ui > .top > .track-settings-container {
     background: var(--nt-panel) !important;
-    border-bottom: 1px solid var(--nt-accent-border);
+    box-shadow: inset 0 1px 0 var(--nt-subtle-border), 0 3px 10px var(--nt-shadow);
 }
 
 .editor-ui > .side > .side-panel {
     background-color: var(--nt-panel) !important;
-    border-left: 2px solid var(--nt-accent-border);
+    box-shadow: -4px 0 20px var(--nt-shadow);
 }
 
 .editor-ui > .side > .side-panel button {
     background-color: var(--nt-panel-elevated) !important;
-    border: 2px solid var(--nt-accent-border) !important;
-    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    background-image: linear-gradient(180deg, var(--nt-accent-tint) 0%, rgba(0, 0, 0, 0) 100%);
+    border: 1px solid var(--nt-subtle-border) !important;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 2px 6px rgba(0, 0, 0, 0.25);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .editor-ui > .side > .side-panel button:hover {
     background-color: var(--nt-accent-surface) !important;
-    border-color: var(--nt-accent) !important;
+    border-color: var(--nt-accent-border-strong) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px var(--nt-accent-glow);
 }
 
 .editor-ui > .side > .side-panel button:active {
@@ -377,52 +439,76 @@ body {
 
 .editor-ui > .side > .side-panel button.selected {
     background-color: var(--nt-accent-surface-active) !important;
-    border: 2px solid var(--nt-accent-hover) !important;
-    box-shadow: 0 0 10px var(--nt-accent-glow);
+    background-image: linear-gradient(180deg, var(--nt-accent-tint-hover) 0%, var(--nt-accent-tint) 100%) !important;
+    border: 2px solid var(--nt-accent) !important;
+    box-shadow: inset 0 0 14px var(--nt-accent-tint-hover), 0 0 14px var(--nt-accent-glow);
 }
 
 .editor-ui > .side > .container > .mini-toolbar-container {
-    background-color: var(--surface-transparent-color) !important;
-    border: 1px solid var(--nt-accent-border);
+    background-color: var(--nt-panel) !important;
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 6px 20px var(--nt-shadow);
+}
+
+.editor-ui > .side > .container > .mini-toolbar-container > .undo-container {
+    background: var(--nt-panel-elevated) !important;
+    border-radius: 6px;
 }
 
 .editor-height-selector-ui > .buttons > button,
 .editor-checkpoint-order-ui > .buttons > button {
-    border: 1px solid var(--nt-accent-border) !important;
+    background-color: var(--nt-panel-elevated) !important;
+    border: 1px solid var(--nt-subtle-border) !important;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 3px 10px var(--nt-shadow);
+}
+
+.editor-height-selector-ui > .buttons > button:hover,
+.editor-checkpoint-order-ui > .buttons > button:hover {
+    background-color: var(--nt-accent-surface) !important;
+    border-color: var(--nt-accent-border-strong) !important;
 }
 
 .editor-help-ui > .background,
 .editor-track-settings-ui > .background {
-    background-color: rgba(10, 13, 18, 0.78) !important;
+    background-color: var(--nt-overlay-modal) !important;
 }
 
 .editor-help-ui > .container,
 .editor-track-settings-ui > .container {
-    border: 1px solid var(--nt-accent-border);
+    box-shadow: 0 14px 36px var(--nt-shadow);
 }
 
 .editor-help-ui > .container > h1,
 .editor-help-ui > .container > .content > h2,
 .editor-track-settings-ui > .container > h2 {
-    color: var(--nt-accent-hover) !important;
-    border-bottom-color: var(--nt-accent-border) !important;
+    color: var(--nt-accent-text) !important;
+    border-bottom-color: var(--nt-accent-border-strong) !important;
 }
 
-/* Settings, Multiplayer & Dialogs */
+/* =========================================================
+   Settings, Multiplayer & Dialogs
+   ========================================================= */
+.settings-menu-ui {
+    box-shadow: 0 14px 40px var(--nt-shadow);
+}
+
 .settings-menu-ui h2 {
-    color: var(--nt-accent-hover) !important;
+    color: var(--nt-accent-text) !important;
+    border-bottom-color: var(--nt-accent-border-strong) !important;
 }
 
 .settings-menu-ui h3 {
-    color: var(--nt-accent) !important;
+    color: var(--nt-accent-text) !important;
+    border-bottom-color: var(--nt-accent-border) !important;
 }
 
 .settings-menu-ui .button.selected,
 .multiplayer-ui > .host > .main-box > .game-mode-container > .button.selected {
     background-color: var(--nt-accent) !important;
     color: var(--nt-accent-ink) !important;
-    border-bottom-color: var(--nt-accent-hover);
     font-weight: bold;
+    box-shadow: 0 2px 12px var(--nt-accent-glow);
 }
 
 .settings-menu-ui .button.selected::after,
@@ -434,7 +520,7 @@ body {
 .multiplayer-ui > .join > .main-box,
 .multiplayer-ui > .host > .main-box,
 .track-export-ui > .box {
-    border: 1px solid var(--nt-accent-border);
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 14px 36px var(--nt-shadow);
 }
 
 /* Range sliders & text inputs */
@@ -472,6 +558,52 @@ input[type="text"]:focus-visible,
 /* =========================================================
    NovaTrack Color Theme Switcher (Settings + Main Menu)
    ========================================================= */
+/* Native-proportioned Settings -> Color Theme controls (matches Language & Gameplay) */
+.settings-menu-ui > .container > .setting > .nt-settings-mode-wrapper > .nt-mode-btn {
+    height: 48px;
+    padding: 8px 22px;
+    font-size: 23px;
+    font-weight: normal;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.settings-menu-ui > .container > .nt-settings-presets-row > .nt-settings-presets {
+    width: 100%;
+    padding: 0;
+    gap: 0;
+    justify-content: flex-start;
+}
+
+.settings-menu-ui > .container > .nt-settings-presets-row > .nt-settings-presets > .nt-settings-btn {
+    width: calc(100% / 4);
+    height: 48px;
+    margin-bottom: 8px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    font-size: 23px;
+    font-weight: normal;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.settings-menu-ui > .container > .nt-settings-presets-row > .nt-settings-presets > .nt-theme-custom-wrap {
+    width: calc(100% / 2);
+    border: none;
+}
+
+.settings-menu-ui > .container > .nt-settings-presets-row > .nt-settings-presets .nt-theme-hex {
+    font-size: 23px;
+    opacity: 0.92;
+}
+
+/* Compact Popover Mode Toggle (Main Menu bottom bar) */
 .nt-mode-row {
     display: flex;
     align-items: center;
@@ -486,15 +618,18 @@ input[type="text"]:focus-visible,
     gap: 4px;
     padding: 3px;
     background-color: var(--nt-bg);
-    border: 1px solid var(--nt-accent-border);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
     pointer-events: auto;
 }
 
-.nt-mode-btn {
-    padding: 4px 12px !important;
+.nt-mode-toggle > .nt-mode-btn {
+    padding: 5px 13px !important;
     font-size: 16px !important;
+    font-weight: normal;
     line-height: 1.1;
-    border-bottom: none !important;
+    border: none !important;
+    box-shadow: none !important;
     background-color: transparent !important;
     color: var(--nt-text) !important;
     clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
@@ -502,16 +637,16 @@ input[type="text"]:focus-visible,
     pointer-events: auto;
 }
 
-.nt-mode-btn::after {
+.nt-mode-toggle > .nt-mode-btn::after {
     display: none !important;
 }
 
-.nt-mode-btn:hover {
+.nt-mode-toggle > .nt-mode-btn:hover {
     color: var(--nt-accent-text) !important;
     background-color: var(--nt-accent-surface) !important;
 }
 
-.nt-mode-btn.selected {
+.nt-mode-toggle > .nt-mode-btn.selected {
     background-color: var(--nt-accent) !important;
     color: var(--nt-accent-ink) !important;
     font-weight: bold;
@@ -547,8 +682,8 @@ input[type="text"]:focus-visible,
 .nt-theme-btn.selected {
     background-color: var(--nt-accent) !important;
     color: var(--nt-accent-ink) !important;
-    border-bottom-color: var(--nt-accent-hover);
     font-weight: bold;
+    box-shadow: 0 2px 10px var(--nt-accent-glow);
 }
 
 .nt-theme-btn.selected::after {
@@ -564,17 +699,17 @@ input[type="text"]:focus-visible,
     align-items: center;
     gap: 8px;
     padding: 4px 12px;
-    background-color: var(--nt-panel);
-    border-bottom: 3px solid var(--nt-accent-border);
+    background-color: var(--nt-panel-elevated);
     clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
     color: var(--text-color);
     font-size: 18px;
     pointer-events: auto;
     cursor: pointer;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight);
 }
 
 .nt-theme-custom-wrap:hover {
-    border-bottom-color: var(--nt-accent-hover);
+    background-color: var(--nt-accent-surface);
     color: var(--nt-accent-text);
 }
 
@@ -583,6 +718,7 @@ input[type="text"]:focus-visible,
     height: 22px;
     padding: 0;
     border: 1px solid var(--nt-accent-border-strong);
+    border-radius: 3px;
     background: transparent;
     cursor: pointer;
     pointer-events: auto;
@@ -610,11 +746,10 @@ input[type="text"]:focus-visible,
     z-index: 30;
     width: 470px;
     max-width: calc(100vw - 24px);
-    padding: 10px 12px;
+    padding: 12px 14px;
     background-color: var(--nt-panel-elevated);
-    border: 1px solid var(--nt-accent-border-strong);
-    border-bottom: 3px solid var(--nt-accent);
-    box-shadow: 0 12px 32px var(--nt-shadow), 0 0 18px var(--nt-accent-glow);
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 16px 38px var(--nt-shadow), 0 0 22px var(--nt-accent-glow-soft);
     text-align: left;
     pointer-events: auto;
 }
@@ -636,7 +771,12 @@ input[type="text"]:focus-visible,
 
 .nt-theme-popover .nt-theme-btn {
     font-size: 17px;
-    padding: 5px 10px;
+    padding: 6px 11px;
+    background-color: var(--nt-panel);
+}
+
+.nt-theme-popover .nt-theme-custom-wrap {
+    background-color: var(--nt-panel);
 }
 
 /* =========================================================
@@ -644,12 +784,12 @@ input[type="text"]:focus-visible,
    ========================================================= */
 :root[data-mode="light"] .menu-ui {
     background-color: var(--nt-bg) !important;
-    background-image: radial-gradient(ellipse 68% 44% at 50% 22%, var(--nt-accent-glow-soft) 0%, rgba(244, 245, 247, 0.96) 62%, var(--nt-bg) 100%) !important;
+    background-image: radial-gradient(ellipse 68% 44% at 50% 22%, var(--nt-accent-glow-soft) 0%, rgba(246, 243, 236, 0.96) 62%, var(--nt-bg) 100%) !important;
 }
 
 :root[data-mode="light"] .menu-ui > .logo {
-    -webkit-filter: drop-shadow(0 0 12px var(--nt-accent-glow)) drop-shadow(0 2px 5px rgba(17, 24, 39, 0.28)) !important;
-    filter: drop-shadow(0 0 12px var(--nt-accent-glow)) drop-shadow(0 2px 5px rgba(17, 24, 39, 0.28)) !important;
+    -webkit-filter: drop-shadow(0 0 12px var(--nt-accent-glow)) drop-shadow(0 2px 5px rgba(26, 21, 10, 0.25)) !important;
+    filter: drop-shadow(0 0 12px var(--nt-accent-glow)) drop-shadow(0 2px 5px rgba(26, 21, 10, 0.25)) !important;
 }
 
 :root[data-mode="light"] .menu-ui > .warning-message.modded {
@@ -657,44 +797,14 @@ input[type="text"]:focus-visible,
     text-shadow: none !important;
 }
 
-:root[data-mode="light"] .menu-ui > .warning-message > a,
-:root[data-mode="light"] .menu-ui > .info > a:hover,
-:root[data-mode="light"] .menu-ui > .info > a:focus-visible,
-:root[data-mode="light"] .menu-ui .button-image:not(:disabled):hover > p,
-:root[data-mode="light"] .menu-ui .button-image:not(:disabled):focus-visible > p,
-:root[data-mode="light"] .leaderboard-ui > h2,
-:root[data-mode="light"] .track-info-ui > .side-panel > h2,
-:root[data-mode="light"] .leaderboard-ui > .container > button.main > div > .position,
-:root[data-mode="light"] .settings-menu-ui h2,
-:root[data-mode="light"] .settings-menu-ui h3,
-:root[data-mode="light"] .editor-help-ui > .container > h1,
-:root[data-mode="light"] .editor-help-ui > .container > .content > h2,
-:root[data-mode="light"] .editor-track-settings-ui > .container > h2,
-:root[data-mode="light"] .track-selection-ui > .bar > .button.group-button.enabled,
-:root[data-mode="light"] .sort-dropdown:hover,
-:root[data-mode="light"] .sort-dropdown:focus-visible {
-    color: var(--nt-accent-text) !important;
-}
-
 :root[data-mode="light"] .menu-ui .button-image {
-    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.08);
+    background-color: var(--nt-panel);
+    box-shadow: 0 4px 16px var(--nt-shadow);
 }
 
-:root[data-mode="light"] .track-selection-ui.with-background .tracks-container {
-    background-color: var(--nt-overlay-tracks) !important;
-}
-
-:root[data-mode="light"] .track-selection-ui .category-container > button {
-    color: #f5f5f7 !important;
-    text-shadow: 1px 1px 0 #111827, 0 0 8px rgba(0, 0, 0, 0.85) !important;
-}
-
-:root[data-mode="light"] .track-selection-ui .category-container > button.selected {
-    color: var(--nt-accent-hover) !important;
-}
-
-:root[data-mode="light"] .track-selection-ui .category-container > button > .cover {
-    background-color: rgba(17, 24, 39, 0.58) !important;
+:root[data-mode="light"] .track-selection-ui .tracks-container .track > .button {
+    background-color: var(--nt-panel);
+    box-shadow: 0 4px 14px var(--nt-shadow);
 }
 
 :root[data-mode="light"] .track-selection-ui .group-title.winter {
@@ -711,8 +821,8 @@ input[type="text"]:focus-visible,
 :root[data-mode="light"] .track-selection-ui .track > .button > img:not(.environment),
 :root[data-mode="light"] .track-info-ui > .side-panel > .thumbnail canvas,
 :root[data-mode="light"] .track-info-ui > .side-panel > .thumbnail img {
-    -webkit-filter: drop-shadow(0 0 1.5px #111827) drop-shadow(0 1px 3px rgba(17, 24, 39, 0.45)) !important;
-    filter: drop-shadow(0 0 1.5px #111827) drop-shadow(0 1px 3px rgba(17, 24, 39, 0.45)) !important;
+    -webkit-filter: drop-shadow(0 0 1.5px #1a150a) drop-shadow(0 1px 3px rgba(26, 21, 10, 0.45)) !important;
+    filter: drop-shadow(0 0 1.5px #1a150a) drop-shadow(0 1px 3px rgba(26, 21, 10, 0.45)) !important;
 }
 
 :root[data-mode="light"] .leaderboard-ui > .container > button.main > div > .verified-state.verified {
@@ -732,8 +842,8 @@ input[type="text"]:focus-visible,
 }
 
 :root[data-mode="light"] .nt-theme-dot {
-    border-color: rgba(17, 24, 39, 0.35);
-    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.2);
+    border-color: rgba(26, 21, 10, 0.35);
+    box-shadow: 0 1px 3px rgba(26, 21, 10, 0.2);
 }
 
 :root[data-mode="light"] .hint-ui {
@@ -892,7 +1002,7 @@ input[type="text"]:focus-visible,
 
 .menu-ui {
     background-color: var(--nt-bg) !important;
-    background-image: radial-gradient(ellipse 68% 44% at 50% 22%, var(--nt-accent-glow-soft) 0%, rgba(10, 13, 18, 0.94) 62%, var(--nt-bg) 100%) !important;
+    background-image: radial-gradient(ellipse 70% 48% at 50% 24%, var(--nt-accent-glow-soft) 0%, var(--nt-overlay) 64%, var(--nt-bg) 100%) !important;
     backdrop-filter: unset !important;
     -webkit-backdrop-filter: unset !important;
 }
@@ -900,8 +1010,8 @@ input[type="text"]:focus-visible,
 .menu-ui > .warning-message.modded {
     margin-bottom: -52px !important;
     margin-top: 0px !important;
-    color: var(--nt-accent-hover) !important;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    color: var(--nt-accent-text) !important;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
 }
 
 .menu-ui > .warning-message.modded.hiding {
