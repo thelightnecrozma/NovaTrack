@@ -1376,3 +1376,249 @@ input[type="text"]:focus-visible,
     opacity: 0.4;
     cursor: grabbing;
 }
+
+/* =========================================================
+   Garage: Account Slot Picker Modal (Import Into Slot 1/2/3)
+   ========================================================= */
+.nt-slot-picker-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--nt-overlay-modal);
+    pointer-events: auto;
+}
+
+.nt-slot-picker-box {
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    padding: 20px;
+    box-sizing: border-box;
+    background-color: var(--nt-panel-elevated);
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 16px 40px var(--nt-shadow);
+    text-align: center;
+}
+
+.nt-slot-picker-box > h2 {
+    margin: 0 0 8px 0;
+    font-size: 30px;
+    font-weight: normal;
+    color: var(--nt-accent-text);
+}
+
+.nt-slot-picker-sub {
+    margin: 0 0 16px 0;
+    font-size: 19px;
+    line-height: 1.3;
+    color: var(--nt-text);
+    opacity: 0.9;
+    font-style: normal;
+}
+
+.nt-slot-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.nt-slot-picker-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 12px 18px;
+    box-sizing: border-box;
+    background-color: var(--nt-panel);
+    font-size: 23px;
+}
+
+.nt-slot-picker-label {
+    color: var(--nt-accent-text);
+    font-weight: bold;
+}
+
+.nt-slot-picker-meta {
+    color: var(--nt-text);
+    font-size: 20px;
+    opacity: 0.88;
+}
+
+.nt-slot-picker-cancel {
+    min-width: 140px;
+    font-size: 22px;
+}
+
+/* =========================================================
+   Garage: AI Car Designer Panel
+   ========================================================= */
+.nt-ai-designer {
+    position: absolute;
+    top: 76px;
+    right: calc(12px + var(--safe-area-right));
+    z-index: 6;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    background-color: var(--nt-panel-elevated);
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 10px 28px var(--nt-shadow);
+    pointer-events: auto;
+    overflow: hidden;
+}
+
+.nt-ai-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background-color: var(--nt-panel);
+    box-shadow: inset 0 -1px 0 var(--nt-subtle-border);
+}
+
+.nt-ai-title {
+    font-size: 21px;
+    color: var(--nt-accent-text);
+}
+
+.nt-ai-toggle {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background-color: var(--nt-panel-elevated);
+    color: var(--nt-text);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.nt-ai-toggle:hover {
+    background-color: var(--nt-accent-surface);
+    color: var(--nt-accent-text);
+}
+
+.nt-ai-designer.collapsed > .nt-ai-body {
+    display: none;
+}
+
+.nt-ai-body {
+    padding: 10px 12px 12px 12px;
+}
+
+.nt-ai-row {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+}
+
+.nt-ai-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 10px !important;
+    font-size: 18px !important;
+    font-weight: normal !important;
+    background-color: var(--nt-bg) !important;
+    color: var(--nt-text) !important;
+    font-style: normal !important;
+}
+
+.nt-ai-generate {
+    flex-shrink: 0;
+    padding: 7px 14px !important;
+    font-size: 19px !important;
+    background-color: var(--nt-accent) !important;
+    color: var(--nt-accent-ink) !important;
+    font-weight: bold;
+}
+
+.nt-ai-generate::after {
+    background-color: var(--nt-accent-hover) !important;
+    border-bottom: none !important;
+}
+
+.nt-ai-generate:not(:disabled):hover {
+    color: var(--nt-accent-ink) !important;
+    filter: brightness(1.06);
+}
+
+.nt-ai-status {
+    margin-top: 8px;
+    font-size: 16px;
+    line-height: 1.3;
+    font-style: normal;
+}
+
+.nt-ai-status.hidden {
+    display: none;
+}
+
+.nt-ai-status.loading {
+    color: var(--nt-accent-text);
+}
+
+.nt-ai-status.error {
+    color: #ef4444;
+}
+
+.nt-ai-result {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background-color: var(--nt-panel);
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 var(--nt-subtle-border);
+    text-align: left;
+}
+
+.nt-ai-result.hidden {
+    display: none;
+}
+
+.nt-ai-result-name {
+    font-size: 19px;
+    color: var(--nt-accent-text);
+    margin-bottom: 4px;
+}
+
+.nt-ai-result-desc {
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--nt-text);
+    opacity: 0.9;
+    font-style: normal;
+    margin-bottom: 8px;
+}
+
+.nt-ai-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nt-ai-swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background-color: var(--nt-panel-elevated);
+    font-size: 13px;
+    color: var(--nt-text);
+    font-style: normal;
+}
+
+.nt-ai-swatch-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    flex-shrink: 0;
+}
+
+:root[data-mode="light"] .nt-ai-swatch-dot {
+    border-color: rgba(26, 21, 10, 0.35);
+}

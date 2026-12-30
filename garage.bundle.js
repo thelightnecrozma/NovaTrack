@@ -1503,16 +1503,25 @@
             }
             ),(e => {
                 i.get(this, Fn, "f")?.dispose(),
-                i.set(this, Fn, null, "f"),
-                i.get(this, Hn, "f").hasDuplicateToken(e) ? i.get(this, On, "f").show(i.get(this, zn, "f").get("You cannot have duplicate user profiles"), i.get(this, zn, "f").get("Ok"), ( () => {
+                i.set(this, Fn, null, "f");
+                const pm = i.get(this, Hn, "f");
+                let dupInOtherSlot = !1;
+                for (let slotIdx = 0; slotIdx < 3; slotIdx++)
+                    if (slotIdx !== n && pm.getUserProfile(slotIdx)?.token == e) {
+                        dupInOtherSlot = !0;
+                        break
+                    }
+                dupInOtherSlot ? i.get(this, On, "f").show(i.get(this, zn, "f").get("You cannot have duplicate user profiles"), i.get(this, zn, "f").get("Ok"), ( () => {
                     i.get(this, Wn, "m", t).call(this, n, e)
                 }
-                )) : i.get(this, Hn, "f").isValidToken(e) ? i.get(this, Un, "f").getUser(e).then((s => {
-                    if (null != s)
-                        if (i.get(this, Hn, "f").createProfile(n, e, s.nickname, s.countryCode, s.carStyle)) {
+                )) : pm.isValidToken(e) ? i.get(this, Un, "f").getUser(e).then((s => {
+                    if (null != s) {
+                        if (null != pm.getUserProfile(n))
+                            pm.deleteProfileSlot(n);
+                        if (pm.createProfile(n, e, s.nickname, s.countryCode, s.carStyle)) {
                             i.set(this, te, n, "f"),
-                            i.get(this, Hn, "f").setProfileSlot(n),
-                            i.set(this, ne, i.get(this, Hn, "f").getCurrentUserProfile(), "f"),
+                            pm.setProfileSlot(n),
+                            i.set(this, ne, pm.getCurrentUserProfile(), "f"),
                             i.set(this, ee, i.get(this, ne, "f").nickname, "f"),
                             i.set(this, ie, i.get(this, ne, "f").countryCode, "f"),
                             i.get(this, Zn, "f").textContent = i.get(this, ee, "f");
@@ -1533,7 +1542,7 @@
                                 i.get(this, Wn, "m", t).call(this, n, e)
                             }
                             ));
-                    else
+                    } else
                         i.get(this, On, "f").show(i.get(this, zn, "f").get("This user profile does not exist on the server"), i.get(this, zn, "f").get("Ok"), ( () => {
                             i.get(this, Wn, "m", t).call(this, n, e)
                         }
@@ -1564,11 +1573,70 @@
             ),( () => {
                 i.get(this, qn, "f")?.dispose(),
                 i.set(this, qn, null, "f");
-                const n = i.get(this, Hn, "f").firstFreeProfileSlot();
-                null == n ? i.get(this, On, "f").show(i.get(this, zn, "f").get("You need a free user profile slot to import a new user profile"), i.get(this, zn, "f").get("Ok"), ( () => {
-                    i.get(this, Wn, "m", t).call(this)
-                }
-                )) : i.get(this, Wn, "m", he).call(this, n, "")
+                const pm = i.get(this, Hn, "f");
+                const showSlotPicker = () => {
+                    const uiRoot = document.getElementById("ui") || document.body;
+                    document.getElementById("nt-slot-picker-overlay")?.remove();
+                    const overlay = document.createElement("div");
+                    overlay.id = "nt-slot-picker-overlay";
+                    overlay.className = "nt-slot-picker-overlay";
+                    const box = document.createElement("div");
+                    box.className = "nt-slot-picker-box";
+                    const title = document.createElement("h2");
+                    title.textContent = "Import Into Account Slot";
+                    box.appendChild(title);
+                    const sub = document.createElement("p");
+                    sub.className = "nt-slot-picker-sub";
+                    sub.textContent = "Choose which slot to import into (you can replace Slot 1 or any occupied slot):";
+                    box.appendChild(sub);
+                    const list = document.createElement("div");
+                    list.className = "nt-slot-picker-list";
+                    for (let slotIdx = 0; slotIdx < 3; slotIdx++) {
+                        const existing = pm.getUserProfile(slotIdx);
+                        const isActive = pm.profileSlot === slotIdx;
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "button nt-slot-picker-btn" + (existing ? " occupied" : " empty");
+                        const left = document.createElement("span");
+                        left.className = "nt-slot-picker-label";
+                        left.textContent = `Slot ${slotIdx + 1}`;
+                        const right = document.createElement("span");
+                        right.className = "nt-slot-picker-meta";
+                        right.textContent = existing ? `${existing.nickname}${isActive ? " (Active)" : ""}` : "Empty";
+                        btn.appendChild(left);
+                        btn.appendChild(right);
+                        btn.addEventListener("click", () => {
+                            i.get(this, In, "f").playUIClick();
+                            overlay.remove();
+                            if (existing) {
+                                i.get(this, On, "f").showConfirm(
+                                    `Overwrite Slot ${slotIdx + 1} ("${existing.nickname}")?\n\nThe current profile and local records in Slot ${slotIdx + 1} will be replaced.`,
+                                    i.get(this, zn, "f").get("Cancel"),
+                                    "Overwrite",
+                                    () => showSlotPicker(),
+                                    () => i.get(this, Wn, "m", he).call(this, slotIdx, "")
+                                );
+                            } else {
+                                i.get(this, Wn, "m", he).call(this, slotIdx, "");
+                            }
+                        });
+                        list.appendChild(btn);
+                    }
+                    box.appendChild(list);
+                    const cancelBtn = document.createElement("button");
+                    cancelBtn.type = "button";
+                    cancelBtn.className = "button nt-slot-picker-cancel";
+                    cancelBtn.textContent = i.get(this, zn, "f").get("Cancel");
+                    cancelBtn.addEventListener("click", () => {
+                        i.get(this, In, "f").playUIClick();
+                        overlay.remove();
+                        i.get(this, Wn, "m", t).call(this);
+                    });
+                    box.appendChild(cancelBtn);
+                    overlay.appendChild(box);
+                    uiRoot.appendChild(overlay);
+                };
+                showSlotPicker();
             }
             ),(t => {
                 i.get(this, qn, "f")?.dispose(),
