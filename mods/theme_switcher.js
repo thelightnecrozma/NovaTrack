@@ -469,10 +469,79 @@
         menuUi.appendChild(popover);
     }
 
+    const CHANGELOG = [
+        {
+            version: "v1.2.0",
+            latest: true,
+            summary:
+                "Added the in-game Update Log; fixed Editor top toolbar truncation with smooth horizontal scrolling; repositioned the minimap to remove overlap; tinted the left block toolbar to match the active theme; aligned the Height controls; restored the Color Theme Switcher & Dark/Light toggle; standardized Settings font sizes.",
+        },
+        {
+            version: "v1.1.0",
+            latest: false,
+            summary:
+                "Removed the old CWCTrack background video and heavy unused media; introduced the warm gold-forward layered palette; fixed blank Map Picker thumbnails; blended category banner overlays; added the 6-preset Color Theme Switcher with custom hex picker and Dark/Light mode toggle.",
+        },
+        {
+            version: "v1.0.0",
+            latest: false,
+            summary:
+                "Rebranded CWCTrack to NovaTrack; updated app icons, favicon, manifest, OG preview, and dynamically tinted NovaTrack logo; preserved credits to Kodub and cwcinc.",
+        },
+    ];
+
+    function ensureSettingsUpdateLog() {
+        const container = document.querySelector(".settings-menu-ui > .container");
+        if (!container || container.querySelector("#nt-changelog-heading")) return;
+        // Wait until native Settings sections are populated so Update Log sits cleanly at the bottom
+        if (container.children.length < 3) return;
+
+        const heading = document.createElement("h2");
+        heading.id = "nt-changelog-heading";
+        heading.textContent = "Update Log";
+
+        const list = document.createElement("div");
+        list.id = "nt-changelog-list";
+        list.className = "nt-changelog";
+
+        for (const entry of CHANGELOG) {
+            const details = document.createElement("details");
+            details.className = "nt-changelog-entry";
+            if (entry.latest) details.open = true;
+
+            const summary = document.createElement("summary");
+            summary.className = "nt-changelog-summary";
+
+            const ver = document.createElement("span");
+            ver.className = "nt-changelog-version";
+            ver.textContent = entry.version;
+            summary.appendChild(ver);
+
+            if (entry.latest) {
+                const badge = document.createElement("span");
+                badge.className = "nt-changelog-badge";
+                badge.textContent = "Latest";
+                summary.appendChild(badge);
+            }
+
+            const body = document.createElement("p");
+            body.className = "nt-changelog-body";
+            body.textContent = entry.summary;
+
+            details.appendChild(summary);
+            details.appendChild(body);
+            list.appendChild(details);
+        }
+
+        container.appendChild(heading);
+        container.appendChild(list);
+    }
+
     function hookUI() {
         try {
             ensureLogoHook();
             ensureSettingsThemeSection();
+            ensureSettingsUpdateLog();
             ensureMenuBarThemeButton();
         } catch {
             // Keep observer alive if DOM is mid-transition
