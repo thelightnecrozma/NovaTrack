@@ -552,11 +552,12 @@ export default {
             }
 
             const reqUrl = new URL(request.url);
-            if (request.method === "GET" && reqUrl.pathname === "/fetch-paste") {
+            const routePath = reqUrl.pathname.replace(/\/+$/, "") || "/";
+            if (request.method === "GET" && routePath === "/fetch-paste") {
                 return await handleFetchPaste(reqUrl, allowedOrigin);
             }
 
-            if (request.method === "POST" && reqUrl.pathname === "/adapt-mod") {
+            if (request.method === "POST" && routePath === "/adapt-mod") {
                 return await handleAdaptMod(request, env, allowedOrigin);
             }
 

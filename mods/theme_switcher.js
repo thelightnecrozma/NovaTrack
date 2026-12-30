@@ -502,8 +502,16 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.3",
+            version: "v1.5.4",
             latest: true,
+            items: [
+                "Added missing PolyModLoader mixin and lookup methods to the clean-room shim (registerGlobalMixin, registerClassWideMixin, registerSimWorkerMixin, registerPhysicsLibMixin, registerChunkMixin, applyChunkMixin, registerErrorMixin, getFromPolyTrack) so real PML mods never crash with 'is not a function'.",
+                "Hardened the /adapt-mod Worker route matching and surfaced a clear re-deploy prompt if the Cloudflare Worker returns 'Prompt is required'.",
+            ],
+        },
+        {
+            version: "v1.5.3",
+            latest: false,
             items: [
                 "Fixed the homescreen 6-button row so Garage, Editor, Settings, Multiplayer, Play, and Mods stay on a single balanced horizontal row with clean vertical spacing.",
                 "Added matching fade-in spawn animation to the Mods homescreen button and smooth open/close transitions to the Mods Manager modal.",

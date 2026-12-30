@@ -334,13 +334,74 @@
             this.showToast(title ? `${title}: ${message}` : message, false);
         }
 
-        // --- Safe JS Mixin API ---
-        registerClassMixin(path, mixinType, accessors, func, extra) {
-            return this._applySafeMixin(path, mixinType, accessors, func, extra);
+        // --- PolyTrack Lookup Helpers ---
+        getFromPolyTrack(path) {
+            return this.getFromPolyTrackGlobal(path);
         }
 
-        registerFuncMixin(path, mixinType, accessors, func, extra) {
-            return this._applySafeMixin(path, mixinType, accessors, func, extra);
+        getFromPolyTrackGlobal(path) {
+            if (typeof path !== "string" || !path.trim()) return undefined;
+            const parts = path.trim().split(".").filter(Boolean);
+            for (const root of [window, window.__ntRecordSyncDeps, window.__ntPerfDeps]) {
+                if (!root || typeof root !== "object") continue;
+                let cur = root;
+                let ok = true;
+                for (const part of parts) {
+                    if (cur != null && part in cur) {
+                        cur = cur[part];
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok && cur !== undefined) return cur;
+            }
+            return undefined;
+        }
+
+        // --- Safe JS Mixin API (supports all standard PolyModLoader signatures) ---
+        registerGlobalMixin(mixinArg, ...rest) {
+            return this._handlePmlMixinCall("registerGlobalMixin", "global", mixinArg, rest);
+        }
+
+        registerClassMixin(scopeOrPath, pathOrType, mixinArgOrAccessors, func, extra) {
+            if (
+                typeof scopeOrPath === "string" &&
+                (typeof pathOrType === "number" || typeof pathOrType === "string") &&
+                typeof func === "function"
+            ) {
+                return this._applySafeMixin(scopeOrPath, pathOrType, mixinArgOrAccessors, func, extra);
+            }
+            const target = [scopeOrPath, pathOrType].filter((v) => typeof v === "string" && v.trim()).join(".");
+            return this._handlePmlMixinCall("registerClassMixin", target || "class", mixinArgOrAccessors || pathOrType, []);
+        }
+
+        registerFuncMixin(path, mixinArgOrType, accessors, func, extra) {
+            if (typeof func === "function") {
+                return this._applySafeMixin(path, mixinArgOrType, accessors, func, extra);
+            }
+            return this._handlePmlMixinCall("registerFuncMixin", String(path || "func"), mixinArgOrType, []);
+        }
+
+        registerClassWideMixin(path, mixinArg, ...rest) {
+            return this._handlePmlMixinCall("registerClassWideMixin", String(path || "classWide"), mixinArg, rest);
+        }
+
+        registerChunkMixin(bundleName, mixinArg, ...rest) {
+            return this._handlePmlMixinCall("registerChunkMixin", String(bundleName || "chunk"), mixinArg, rest);
+        }
+
+        applyChunkMixin(url) {
+            this._recordDiag(
+                this._currentModId,
+                "warning",
+                `Warning: target not matched (applyChunkMixin on "${String(url || "")}")`
+            );
+            return url;
+        }
+
+        registerErrorMixin(mixinArg, ...rest) {
+            return this._handlePmlMixinCall("registerErrorMixin", "error_screen", mixinArg, rest);
         }
 
         registerPhysicsMixin() {
@@ -348,6 +409,24 @@
                 this._currentModId,
                 "blocked",
                 "Blocked: registerPhysicsMixin (WASM physics patching) is disabled in NovaTrack."
+            );
+            return false;
+        }
+
+        registerPhysicsLibMixin() {
+            this._recordDiag(
+                this._currentModId,
+                "blocked",
+                "Blocked: registerPhysicsLibMixin (WASM physics patching) is disabled in NovaTrack."
+            );
+            return false;
+        }
+
+        registerSimWorkerMixin() {
+            this._recordDiag(
+                this._currentModId,
+                "blocked",
+                "Blocked: registerSimWorkerMixin (simulation worker physics patching) is disabled in NovaTrack."
             );
             return false;
         }
@@ -366,6 +445,35 @@
                 this._currentModId,
                 "blocked",
                 "Blocked: Raw WASM byte-offset patching (PATCH_I32 / PATCH_F32) is disabled in NovaTrack."
+            );
+            return false;
+        }
+
+        _handlePmlMixinCall(methodName, targetLabel, mixinArg, rest) {
+            const combined = `${targetLabel} ${typeof mixinArg === "string" ? mixinArg : ""}`;
+            if (/physics|wasm|simworker|PATCH_I32|PATCH_F32/i.test(combined)) {
+                this._recordDiag(
+                    this._currentModId,
+                    "blocked",
+                    `Blocked: Physics/WASM target in ${methodName} ("${targetLabel}") cannot be patched in NovaTrack.`
+                );
+                return false;
+            }
+            if (mixinArg && typeof mixinArg === "object") {
+                const mType = mixinArg.type ?? mixinArg.mixinType ?? MixinType.INSERT;
+                const mFn = mixinArg.func ?? mixinArg.func2 ?? mixinArg.handler;
+                const mTarget = mixinArg.target || mixinArg.path || targetLabel;
+                if (typeof mFn === "function" && resolveTargetPath(String(mTarget))) {
+                    return this._applySafeMixin(String(mTarget), mType, mixinArg.accessors, mFn, mixinArg);
+                }
+            }
+            if (typeof mixinArg === "function" && rest && rest.length === 0 && resolveTargetPath(targetLabel)) {
+                return this._applySafeMixin(targetLabel, MixinType.TAIL, [], mixinArg, null);
+            }
+            this._recordDiag(
+                this._currentModId,
+                "warning",
+                `Warning: target not matched (${methodName} on "${targetLabel}") — try AI Adapt.`
             );
             return false;
         }
@@ -389,7 +497,7 @@
                 this._recordDiag(
                     this._currentModId,
                     "warning",
-                    `Warning: missing target "${pathStr}" (${mixinName})`
+                    `Warning: target not matched ("${pathStr}" via ${mixinName})`
                 );
                 return false;
             }
@@ -448,7 +556,7 @@
             this._recordDiag(
                 modId,
                 "warning",
-                `Warning: source-token mixin "${mixinName}" on "${pathStr}" needs adaptation (try AI Adapt).`
+                `Warning: target not matched — source-token mixin "${mixinName}" on "${pathStr}" needs adaptation (try AI Adapt).`
             );
             return false;
         }

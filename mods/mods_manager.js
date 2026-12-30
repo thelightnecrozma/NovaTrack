@@ -236,8 +236,8 @@
                 return { text: `Warning: v${mod.targetPolyVersion || "mismatch"}`, cls: "warning", needsAdapt: true };
             }
             const shortText =
-                firstWarn && firstWarn.message.includes("missing target")
-                    ? "Warning: missing target"
+                firstWarn && (firstWarn.message.includes("target not matched") || firstWarn.message.includes("missing target"))
+                    ? "Warning: target not matched"
                     : "Warning";
             return { text: shortText, cls: "warning", needsAdapt: true };
         }
@@ -733,7 +733,17 @@
                     data = rawText ? JSON.parse(rawText) : null;
                 } catch {}
                 if (!res.ok) {
-                    throw new Error(data?.error || `HTTP ${res.status}: AI Adapt failed`);
+                    const serverErr = data?.error || "";
+                    if (
+                        /prompt is required/i.test(serverErr) ||
+                        res.status === 404 ||
+                        res.status === 405
+                    ) {
+                        throw new Error(
+                            `Worker returned "${serverErr || "HTTP " + res.status}" — your Cloudflare Worker does not have the /adapt-mod route deployed yet. Re-paste cloudflare-worker/worker.js into Cloudflare and click Deploy.`
+                        );
+                    }
+                    throw new Error(serverErr || `HTTP ${res.status}: AI Adapt failed`);
                 }
                 if (!data?.adaptedCode) {
                     throw new Error("AI did not return adapted code.");
