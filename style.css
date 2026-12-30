@@ -401,16 +401,82 @@ body {
 }
 
 /* =========================================================
-   Editor UI (Warm Elevated Buttons, Cohesive Toolbars & Part Picker)
+   Editor UI (Top Bar, Left Sidebar, Part Picker, Height, Modals)
    ========================================================= */
 .editor-ui > .top > .button-bar {
     background-color: var(--nt-panel-elevated) !important;
     box-shadow: 0 4px 16px var(--nt-shadow);
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.editor-ui > .top > .button-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.editor-ui > .top > .button-bar > .button {
+    flex-shrink: 0 !important;
+    min-width: max-content !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    padding: 8px 14px;
+    font-size: 26px;
 }
 
 .editor-ui > .top > .track-settings-container {
     background: var(--nt-panel) !important;
     box-shadow: inset 0 1px 0 var(--nt-subtle-border), 0 3px 10px var(--nt-shadow);
+}
+
+/* Left vertical block configuration toolbar (.editor-side-toolbar-ui) */
+.editor-side-toolbar-ui {
+    bottom: 64px !important;
+    left: calc(var(--safe-area-left) + 8px) !important;
+    z-index: 6;
+    gap: 2px;
+}
+
+.editor-side-toolbar-ui.touch {
+    bottom: 188px !important;
+}
+
+.editor-side-toolbar-ui button {
+    background-color: var(--nt-surface-transparent) !important;
+    border: 1px solid var(--nt-subtle-border) !important;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 3px 10px var(--nt-shadow);
+    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.editor-side-toolbar-ui button:hover {
+    background-color: var(--nt-accent-surface) !important;
+    border-color: var(--nt-accent-border-strong) !important;
+}
+
+.editor-side-toolbar-ui button:active {
+    background-color: var(--nt-accent-surface-active) !important;
+}
+
+.editor-side-toolbar-ui > .accordion > button:not(:first-of-type) {
+    background-color: var(--nt-panel) !important;
+}
+
+.editor-side-toolbar-ui > .accordion > button:not(:first-of-type):hover {
+    background-color: var(--nt-accent-surface) !important;
+}
+
+.editor-side-toolbar-ui > .accordion > button:not(:first-of-type).selected,
+.editor-side-toolbar-ui > .accordion > button:not(:first-of-type):active {
+    background-color: var(--nt-accent-surface-active) !important;
+    border-color: var(--nt-accent) !important;
+    box-shadow: inset 0 0 12px var(--nt-accent-tint-hover), 0 0 10px var(--nt-accent-glow);
 }
 
 .editor-ui > .side > .side-panel {
@@ -455,7 +521,74 @@ body {
     border-radius: 6px;
 }
 
-.editor-height-selector-ui > .buttons > button,
+/* Bottom-left Height selector: balanced height & comfortable margin */
+.editor-height-selector-ui {
+    display: inline-flex !important;
+    align-items: stretch;
+    left: calc(var(--safe-area-left) + 8px) !important;
+    bottom: 10px !important;
+    z-index: 6;
+    background-color: var(--nt-panel);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 4px 14px var(--nt-shadow);
+}
+
+.editor-height-selector-ui > .buttons {
+    display: flex !important;
+    flex-direction: column;
+    height: 44px;
+}
+
+.editor-height-selector-ui.touch > .buttons {
+    height: auto;
+}
+
+.editor-height-selector-ui > .buttons > button {
+    flex: 1 1 0;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 8px !important;
+    box-sizing: border-box;
+    background-color: var(--nt-panel-elevated) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.editor-height-selector-ui.touch > .buttons > button {
+    height: auto;
+    padding: 0 !important;
+}
+
+.editor-height-selector-ui > .buttons > button:first-of-type {
+    border-bottom: 1px solid var(--nt-subtle-border) !important;
+}
+
+.editor-height-selector-ui:not(.touch) > .buttons > button > img {
+    padding: 0 !important;
+    width: 16px !important;
+    height: 16px !important;
+}
+
+.editor-height-selector-ui > p {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    line-height: 44px !important;
+    padding: 0 14px !important;
+    background-color: var(--nt-panel) !important;
+    font-size: 24px !important;
+}
+
+.editor-height-selector-ui.touch > p {
+    height: auto;
+    line-height: calc((40px + 2 * 24px) * 2) !important;
+}
+
 .editor-checkpoint-order-ui > .buttons > button {
     background-color: var(--nt-panel-elevated) !important;
     border: 1px solid var(--nt-subtle-border) !important;
@@ -466,7 +599,6 @@ body {
 .editor-height-selector-ui > .buttons > button:hover,
 .editor-checkpoint-order-ui > .buttons > button:hover {
     background-color: var(--nt-accent-surface) !important;
-    border-color: var(--nt-accent-border-strong) !important;
 }
 
 .editor-help-ui > .background,
@@ -865,6 +997,7 @@ input[type="text"]:focus-visible,
 :root[data-mode="light"] .track-info-ui > .side-panel > .button > img,
 :root[data-mode="light"] .track-info-ui > .side-panel > .personal-best img,
 :root[data-mode="light"] .editor-ui > .top img,
+:root[data-mode="light"] .editor-side-toolbar-ui button img,
 :root[data-mode="light"] .editor-ui > .side > .container > .mini-toolbar-container img,
 :root[data-mode="light"] .editor-ui > .side > .side-panel > .category-panel > button > img,
 :root[data-mode="light"] .editor-height-selector-ui img,
@@ -878,30 +1011,39 @@ input[type="text"]:focus-visible,
     padding: 6px 7px;
     font-size: 30px;
     color: var(--text-color);
-    background-color: var(--button-color);
-    border-color: var(--nt-accent-border);
-    border-width: 10px;
-    border-radius: 0px 0px 0px 30px;
-    border-style: double;
+    background-color: var(--nt-panel);
+    border-color: var(--nt-accent-border-strong);
+    border-width: 2px;
+    border-radius: 0px 0px 0px 14px;
+    border-style: solid;
+    box-shadow: inset 0 1px 0 var(--nt-inner-highlight), 0 8px 24px var(--nt-shadow);
     position: fixed;
     right: 0px;
     top: 0;
+    z-index: 5;
     transition: top 0.3s ease-in-out, left 0.3s ease-in-out;
 }
 
 .editor-ui .track-preview-container {
     display: inline-block;
-    border-width: 0px 10px 10px;
     position: absolute;
-    top: unset;
+    top: 132px;
     right: unset;
-    border-radius: 0px 0px 30px 0px;
-    left: 0px;
+    left: calc(var(--safe-area-left) + 120px);
+    border-width: 2px;
+    border-radius: 10px;
+    z-index: 5;
+}
+
+@media (pointer: coarse) {
+    .editor-ui .track-preview-container {
+        left: calc(var(--safe-area-left) + 140px);
+    }
 }
 
 .editor-ui .track-preview-container.closed {
     left: -100%;
-    top: unset;
+    top: 132px;
 }
 
 .track-preview-container.closed {

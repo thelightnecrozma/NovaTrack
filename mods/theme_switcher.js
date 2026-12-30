@@ -470,9 +470,13 @@
     }
 
     function hookUI() {
-        ensureLogoHook();
-        ensureSettingsThemeSection();
-        ensureMenuBarThemeButton();
+        try {
+            ensureLogoHook();
+            ensureSettingsThemeSection();
+            ensureMenuBarThemeButton();
+        } catch {
+            // Keep observer alive if DOM is mid-transition
+        }
     }
 
     function startObserver() {
