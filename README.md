@@ -1,98 +1,42 @@
 # NovaTrack
 
-NovaTrack (by The Light) is a modification of PolyTrack (by [Kodub](https://www.kodub.com/)), based on [CWCTrack](https://github.com/cwcinc/cwctrack) by [cwcinc](https://cwcinc.dev/). This mod is not officially endorsed by Kodub.
+**NovaTrack** (by **The Light**) is a community modification of **PolyTrack** (by [Kodub](https://www.kodub.com/)), built directly on top of **[CWCTrack](https://github.com/cwcinc/cwctrack)** by **[cwcinc](https://cwcinc.dev/)**. This mod is not officially endorsed by Kodub.
 
-NovaTrack builds on CWCTrack's quality-of-life features requested by the community in **#game-suggestions** and **#mod-suggestions**. Full credit goes to **Kodub** for creating PolyTrack and to **cwcinc** for creating CWCTrack and the original mod features.
+## Credits & Acknowledgments
 
-## Releases
+- **[Kodub](https://www.kodub.com/)** — Creator of **PolyTrack** (`0.6.1`), the core game, physics engine, track editor, and graphics that everything runs on.
+- **[cwcinc](https://cwcinc.dev/)** — Creator of **[CWCTrack](https://github.com/cwcinc/cwctrack)**, which provides the foundational mod architecture and the majority of the core gameplay/QoL features in NovaTrack (including the minimap, proximity chat, rank badges, track sorting, saved prefabs/schems, compressed track codes, car trail hitbox visualizer, realistic lighting/crashing, track export bookmarklet, and more). NovaTrack wouldn't exist without cwcinc's incredible work!
+- **The Light** — NovaTrack branding, warm gold-forward UI overhaul, Color Theme Switcher & Dark/Light Mode, Garage AI Car Designer, Account Slot Replace flow, Editor UX polish, and iPadOS/mobile web app improvements.
 
-The latest web version can be found at https://thelightnecrozma.github.io/NovaTrack/.
+## Play Online
 
-For app downloads and installation instructions, read the [latest release](https://github.com/thelightnecrozma/NovaTrack/releases/latest).
+- **Web Version:** https://thelightnecrozma.github.io/NovaTrack/
+- **Releases:** [Latest Release](https://github.com/thelightnecrozma/NovaTrack/releases/latest)
 
 ## Features
 
-### General
+### NovaTrack Additions & UI Polish
 
-- Minimap
-  - Visible while driving any track, displays car position
-  - Displays all cars in a multiplayer room
-  - Shown in editor to help builders create track thumbnail art
+- **Warm Gold-Forward Theme & Color Theme Switcher**
+  - 6 built-in accent presets (**Nova Gold**, **CWC Purple**, **PolyTrack Blue**, **Crimson**, **Emerald**, **Monochrome**) plus a custom hex color picker
+  - **Dark & Light Mode** toggle persisted in `localStorage`
+  - Dynamically tinted NovaTrack logo and cohesive styling across Main Menu, Map Picker, Leaderboard, Garage, Settings, and Editor
+- **Garage Upgrades**
+  - **AI Car Designer** — Top-bar button opening a compact corner panel where you enter a vibe (e.g. `"sunset racing"`, `"stealth matte gold"`) and AI picks cohesive paint colors, pattern, rims, and exhaust
+  - **Choose Account Slot on Import** — Pick Slot 1, Slot 2, or Slot 3 (with overwrite confirmation) when importing an account token
+- **Editor & Mobile Polish**
+  - Horizontally scrollable Editor top toolbar, non-overlapping minimap with working reference image upload, toggleable Saved Schems red delete mode, aligned Height controls, and automatic iPadOS Home Screen web app scale recovery
+- **In-Game Update Log** — Collapsible changelog right at the bottom of Settings
 
-- Bookmarklet to export all tracks
-  - Can be used to move all tracks from PolyTrack to NovaTrack or other versions
-  - Found at bottom of settings
-  - Drag to bookmarks bar and click while on https://app-polytrack.kodub.com/0.6.1/
-  - After tracks are copied, paste them in the import box of any PolyTrack version
+### Core Features from CWCTrack (by cwcinc)
 
-- Sort options for all tracks
-  - Ascending / descending toggle
-  - Sort by Save Time, Name, Author, Last Modified, Environment, ID
-  - Click the list icon button to toggle track groups and folders
-
-- Custom arrangements for custom tracks
-  - Drag custom tracks to reorder them
-
-- Displays time and date when each leaderboard record was set
-
-- Realistic lighting mode
-  - Sets the world to night time and gives PolyCar headlights
-
-- Realistic crashing mode
-  - Realistic screaming sounds when you crash hard
-
-- Honk car horn (local)
-
-- Disable all text italics option in settings
-
-- Allows multiple game instances to be open simultaneously
-
-- Devtools (F12) available in app for debugging
-
-### Multiplayer
-
-- Proximity chat
-  - Mute/unmute microphone while in a room
-
-- Custom hide and seek room type
-  - Hides all car nametags and disables minimap for all players
-
-### Editor
-
-- Car trail shown with accurate hitbox representation after testing in editor
-  - Decrease space between hitbox samples with the "Car Trail Spacing" setting
-
-- Compressed track code format that reduces code size by ~50% (compatible with CWCTrack)
-
-- Track setting to modify the creation date
-
-### Racing
-
-- Ranking symbol (grade) shown after a personal best
-  - Assigns you a letter grade based on your proximity to the WR (S+ to F-)
-
-- Offroad Particles / Skidmarks
-
-- Live input visualizer
-  - Shows input visualization while driving, not just in replays
-  - Can be enabled in settings
-
-- Backwards camera keybind
-  - Option to enable it on hold or toggle
-
-- Toggle ghost keybind
-
-- Max ghost opacity setting
-  - Decrease to make ghost less visible in runs
-  - Applies to multiplayer cars as well
-
-- Speedometer decimal places setting
-  - Choose between 0-4 decimal places for your speedometer
-
-- Fixed camera slider
-  - Locks camera to the car when fully enabled
-  - Default camera when disabled
-
-- FOV multiplier setting
-  - Change the rate of FOV changing as velocity increases
-  - When at the lowest setting, camera FOV is completely static
+- **Minimap** — Visible while driving any track (with multiplayer car dots) and in the Editor with reference image / thumbnail art import
+- **Proximity Chat** — Voice chat with mute/unmute in multiplayer rooms
+- **Custom Hide and Seek Room Type** — Hides car nametags and disables minimap for all players
+- **Ranking Symbol (Grade)** — Displays a letter grade (`S+` to `F-`) after personal bests based on proximity to WR
+- **Track Sorting & Folders** — Sort by Save Time, Name, Author, Last Modified, Environment, or ID, plus drag-to-reorder custom tracks
+- **Saved Schems (Prefabs)** — Save and reuse copied block selections in the Editor
+- **Car Trail Hitbox Visualizer** — Accurate hitbox trail after testing in the Editor with configurable spacing
+- **Compressed Track Codes** — Reduces track code size by ~50% (compatible with CWCTrack)
+- **Track Export Bookmarklet** — Export tracks from PolyTrack `0.6.1` into NovaTrack or other versions
+- **Racing & QoL Settings** — Live input visualizer, offroad particles/skidmarks, realistic lighting (night mode + headlights), realistic crashing, local car horn, backwards camera & toggle ghost keybinds, max ghost opacity, speedometer decimals, fixed camera slider, FOV multiplier, leaderboard record timestamps, disable italics option, and DevTools (`F12`) support

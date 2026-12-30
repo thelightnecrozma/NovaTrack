@@ -2,25 +2,27 @@
  * NovaTrack AI Car Design Cloudflare Worker (standalone — NOT loaded by the game)
  *
  * Setup in Cloudflare Workers:
- *   Option A (Recommended — Cloudflare Workers AI, no external API key needed):
+ *   Option A (Preferred when set — Gemini API secret):
+ *     Set a Worker secret named `GEMINI_API_KEY` (`wrangler secret put GEMINI_API_KEY`).
+ *     When `GEMINI_API_KEY` is configured, it is prioritized over Workers AI (`X-AI-Provider: gemini`).
+ *
+ *   Option B (Fallback — Cloudflare Workers AI, no external API key needed):
  *     Add an AI binding named `AI` in your Worker settings / wrangler.toml:
  *       [ai]
  *       binding = "AI"
- *
- *   Option B (Optional — Gemini API secret):
- *     Set a Worker secret named `GEMINI_API_KEY` (`wrangler secret put GEMINI_API_KEY`).
+ *     Returns `X-AI-Provider: workers-ai`.
  *
  * Response JSON schema:
  * {
- *   "name": "Sunset Apex",
- *   "description": "Warm amber body with magenta accents, dark charcoal frame, and gold rims.",
+ *   "name": "Sunset GT",
+ *   "description": "Burnt tangerine race body with crisp ivory stripes, obsidian chassis, and champagne gold rims.",
  *   "colors": {
- *     "primary": "#FF6B35",
- *     "secondary": "#D946EF",
- *     "frame": "#1E1B24",
- *     "rims": "#F5C542"
+ *     "primary": "#D94E2A",
+ *     "secondary": "#F4EFE6",
+ *     "frame": "#18181B",
+ *     "rims": "#C9A85C"
  *   },
- *   "pattern": 14,
+ *   "pattern": 3,
  *   "rimStyle": 5,
  *   "exhaust": 3
  * }
@@ -30,22 +32,22 @@ const MAX_PROMPT_LENGTH = 120;
 const ALLOWED_ORIGIN_EXACT = "https://thelightnecrozma.github.io";
 
 const PATTERN_LIST = [
-    "0: Stripe",
-    "1: Stripe 2",
-    "2: Stripe 3",
-    "3: Double Stripe",
-    "4: Edge",
-    "5: Half",
-    "6: Arrow",
-    "7: Circle",
-    "8: Horseshoe",
-    "9: Needle",
-    "10: Triangle",
-    "11: Diamonds",
-    "12: Zigzag",
-    "13: Circles",
-    "14: Gradient",
-    "15: Outline",
+    "0: Stripe (classic single center racing stripe)",
+    "1: Stripe 2 (wide motorsport stripe)",
+    "2: Stripe 3 (triple racing stripes)",
+    "3: Double Stripe (twin GT stripes)",
+    "4: Edge (sleek trim edge accents)",
+    "5: Half (two-tone split livery)",
+    "6: Arrow (aggressive aero chevron)",
+    "7: Circle (vintage racing roundel)",
+    "8: Horseshoe (classic nose accent)",
+    "9: Needle (sharp spear stripe)",
+    "10: Triangle (geometric track graphics)",
+    "11: Diamonds (modern geometric pattern)",
+    "12: Zigzag (bold drift/street graphic)",
+    "13: Circles (playful retro dots)",
+    "14: Gradient (smooth color fade)",
+    "15: Outline (clean minimal body outline)",
 ];
 const MAX_PATTERN_INDEX = 15; // 0..15
 const MAX_RIMS_INDEX = 11; // 0..11
@@ -59,24 +61,28 @@ function getAllowedOrigin(origin) {
     return null;
 }
 
-function corsHeaders(allowedOrigin, includeContentType = true) {
+function corsHeaders(allowedOrigin, includeContentType = true, provider = null) {
     const headers = {
         "Access-Control-Allow-Origin": allowedOrigin || ALLOWED_ORIGIN_EXACT,
         "Access-Control-Allow-Methods": "POST, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Expose-Headers": "X-AI-Provider",
         "Access-Control-Max-Age": "86400",
         "Vary": "Origin",
     };
     if (includeContentType) {
         headers["Content-Type"] = "application/json; charset=utf-8";
     }
+    if (provider) {
+        headers["X-AI-Provider"] = provider;
+    }
     return headers;
 }
 
-function jsonResponse(body, status, allowedOrigin) {
+function jsonResponse(body, status, allowedOrigin, provider = null) {
     return new Response(JSON.stringify(body), {
         status,
-        headers: corsHeaders(allowedOrigin, true),
+        headers: corsHeaders(allowedOrigin, true, provider),
     });
 }
 
@@ -153,7 +159,7 @@ function validateDesign(obj) {
     const description =
         typeof obj.description === "string" && obj.description.trim()
             ? obj.description.trim().slice(0, 140)
-            : "Custom AI-generated racing livery.";
+            : "Custom AI-generated motorsport livery.";
 
     const pattern = clampInt(obj.pattern, 0, MAX_PATTERN_INDEX, 0);
     const rimStyle = clampInt(
@@ -209,25 +215,32 @@ function ensureDistinctDesign(design, avoidList) {
 }
 
 const SYSTEM_PROMPT = [
-    "You are a racing car livery & parts designer for a low-poly arcade racing game.",
-    "Given a short vibe or theme prompt, return ONLY a single valid JSON object with NO markdown or extra text.",
+    "You are an elite automotive & motorsport livery designer for a low-poly arcade racing game.",
+    "Given a short vibe or theme prompt, return ONLY a single valid JSON object with NO markdown, commentary, or extra text.",
+    "",
     "Exact JSON schema:",
-    '{"name":"Short 2-3 word livery name","description":"One short sentence describing the livery","colors":{"primary":"#RRGGBB","secondary":"#RRGGBB","frame":"#RRGGBB","rims":"#RRGGBB"},"pattern":0,"rimStyle":0,"exhaust":0}',
-    "Rules:",
-    "- colors.primary: main car body color (#RRGGBB uppercase)",
-    "- colors.secondary: pattern / stripe accent color with strong contrast (#RRGGBB uppercase)",
-    "- colors.frame: chassis / roll-cage / metal frame color (#RRGGBB uppercase)",
-    "- colors.rims: wheel rim paint color (#RRGGBB uppercase)",
-    `- pattern: integer 0-15 (${PATTERN_LIST.join(", ")})`,
-    "- rimStyle: integer 0-11 (wheel rim model index)",
-    "- exhaust: integer 0-7 (exhaust model index)",
-    "- Be creative and make the palette, pattern, rimStyle, and exhaust fit the prompt vibe.",
+    '{"name":"2-3 word livery name","description":"One crisp sentence describing the finish and contrast","colors":{"primary":"#RRGGBB","secondary":"#RRGGBB","frame":"#RRGGBB","rims":"#RRGGBB"},"pattern":0,"rimStyle":0,"exhaust":0}',
+    "",
+    "Cohesive 60/30/10 Livery Rules:",
+    "- colors.primary (60%): Main car body paint. Rich, deliberate automotive hue (avoid muddy or clashing neon-on-neon combos).",
+    "- colors.secondary (30%): Complementary accent/stripe that harmonizes with primary and has clear visual contrast.",
+    "- colors.frame (10%): Chassis / roll-cage / trim. ALWAYS use a dark neutral like #18181B, #22252A, #1E1C1A, or #2A2622 unless the prompt explicitly asks for a colored or white frame.",
+    "- colors.rims: Wheel rim finish. ALWAYS use a realistic metallic or clean neutral — brushed silver (#D4D7DD), gunmetal (#4B525C), bronze (#9A7B4F), champagne gold (#C9A85C), satin black (#1F2024), or dark alloy (#3A3F47) — unless the prompt clearly asks for brightly colored rims.",
+    `- pattern (integer 0-15): Match the vibe (${PATTERN_LIST.join("; ")}). Use sleek/minimal patterns (4, 15, 0) for luxury/stealth, bold stripes/chevrons (1, 2, 3, 6, 9) for motorsport/GT racing, and expressive graphics (5, 11, 12, 14) for drift/street.`,
+    "- rimStyle (integer 0-11): Choose a wheel rim model index suited to the car's vibe.",
+    "- exhaust (integer 0-7): Choose an exhaust model index suited to the car's vibe.",
+    "- Every hex color MUST be a valid 6-digit uppercase string starting with #.",
+    "",
+    "Few-shot examples of cohesive liveries:",
+    'Prompt: "sunset racing" -> {"name":"Sunset GT","description":"Burnt tangerine race body with crisp ivory twin stripes, obsidian frame, and champagne gold rims.","colors":{"primary":"#D94E2A","secondary":"#F4EFE6","frame":"#18181B","rims":"#C9A85C"},"pattern":3,"rimStyle":5,"exhaust":3}',
+    'Prompt: "stealth matte gold" -> {"name":"Obsidian Sovereign","description":"Satin carbon body edged in warm brushed gold with a dark chassis and bronze alloys.","colors":{"primary":"#1C1D21","secondary":"#E5B84B","frame":"#141417","rims":"#9A7B4F"},"pattern":4,"rimStyle":8,"exhaust":1}',
+    'Prompt: "arctic ice" -> {"name":"Glacier Apex","description":"Crisp alpine white bodywork paired with deep glacier blue aero graphics, charcoal frame, and silver rims.","colors":{"primary":"#EAF2F8","secondary":"#2563EB","frame":"#22252A","rims":"#D4D7DD"},"pattern":6,"rimStyle":2,"exhaust":4}',
 ].join("\n");
 
 function buildUserPrompt(prompt, variation, avoidList) {
     const lines = [`Car vibe: ${prompt}`];
     if (variation > 1) {
-        lines.push(`Variation #${variation}: create a fresh, distinctly different interpretation.`);
+        lines.push(`Variation #${variation}: create a fresh, distinctly different cohesive motorsport interpretation.`);
     }
     if (avoidList.length > 0) {
         const summary = avoidList
@@ -242,7 +255,7 @@ function buildUserPrompt(prompt, variation, avoidList) {
             })
             .join("; ");
         lines.push(
-            `Do NOT repeat or closely copy these previous designs — use a new name, fresh hex colors, and different pattern/rimStyle/exhaust: ${summary}`
+            `Do NOT repeat or closely copy these previous designs — use a new name, fresh harmonious hex colors, and different pattern/rimStyle/exhaust: ${summary}`
         );
     }
     return lines.join("\n");
@@ -254,7 +267,7 @@ async function generateWithWorkersAI(env, userPrompt) {
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },
         ],
-        temperature: 0.92,
+        temperature: 0.9,
         max_tokens: 240,
     });
     const raw =
@@ -276,7 +289,7 @@ async function generateWithGemini(env, userPrompt) {
             contents: [{ role: "user", parts: [{ text: userPrompt }] }],
             generationConfig: {
                 responseMimeType: "application/json",
-                temperature: 0.92,
+                temperature: 0.9,
                 maxOutputTokens: 240,
             },
         }),
@@ -344,13 +357,16 @@ export default {
             const userPrompt = buildUserPrompt(prompt, variation, avoidList);
 
             let parsed = null;
-            if (env?.AI) {
-                parsed = await generateWithWorkersAI(env, userPrompt);
-            } else if (env?.GEMINI_API_KEY) {
+            let provider = null;
+            if (env?.GEMINI_API_KEY) {
+                provider = "gemini";
                 parsed = await generateWithGemini(env, userPrompt);
+            } else if (env?.AI) {
+                provider = "workers-ai";
+                parsed = await generateWithWorkersAI(env, userPrompt);
             } else {
                 return jsonResponse(
-                    { error: "Worker not configured: bind Workers AI (AI) or set GEMINI_API_KEY secret." },
+                    { error: "Worker not configured: set GEMINI_API_KEY secret or bind Workers AI (AI)." },
                     500,
                     allowedOrigin
                 );
@@ -361,12 +377,13 @@ export default {
                 return jsonResponse(
                     { error: "AI returned an invalid car design. Please try again." },
                     502,
-                    allowedOrigin
+                    allowedOrigin,
+                    provider
                 );
             }
 
             const distinctDesign = ensureDistinctDesign(design, avoidList);
-            return jsonResponse(distinctDesign, 200, allowedOrigin);
+            return jsonResponse(distinctDesign, 200, allowedOrigin, provider);
         } catch (err) {
             return jsonResponse(
                 { error: err?.message || "Failed to generate car design" },

@@ -1138,11 +1138,14 @@ input[type="text"]:focus-visible,
 }
 
 .track-preview-container canvas {
+    position: relative;
+    z-index: 1;
     margin: 0;
     padding: 5px 5px;
     width: 228px;
     height: 228px;
     object-fit: contain;
+    background: transparent;
     -webkit-filter: drop-shadow(0 0 3px #000);
     filter: drop-shadow(0 0 3px #000);
     image-rendering: pixelated;
@@ -1150,25 +1153,59 @@ input[type="text"]:focus-visible,
 
 .track-preview-container > .load-image-button {
     position: absolute;
-    top: 3px;
-    left: 2px;
+    top: 4px;
+    left: 4px;
+    z-index: 4;
     margin: 0;
-    padding: 0;
+    padding: 3px;
     line-height: 0;
-    border-radius: 2px;
+    border-radius: 4px;
     border: none;
-    background-color: var(--button-color);
+    background-color: var(--nt-panel-elevated);
     pointer-events: auto;
     cursor: pointer;
+}
+
+.track-preview-container > .load-image-button:hover {
+    background-color: var(--nt-accent-surface);
 }
 
 .track-preview-container > .load-image-button > img {
     margin: 0;
     padding: 0;
-    height: 20px;
+    height: 18px;
     vertical-align: top;
     pointer-events: none;
-    opacity: 0.5;
+    opacity: 0.85;
+}
+
+.track-preview-container > .clear-image-button {
+    position: absolute;
+    top: 4px;
+    left: 34px;
+    z-index: 4;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background-color: var(--nt-panel-elevated);
+    color: var(--nt-text);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.track-preview-container > .clear-image-button:hover {
+    background-color: rgba(220, 38, 38, 0.85);
+    color: #ffffff;
+}
+
+.track-preview-container > .clear-image-button.hidden,
+.track-preview-container > .load-image-button.hidden {
+    display: none;
 }
 
 .date-created {
@@ -1391,7 +1428,7 @@ input[type="text"]:focus-visible,
     width: 24px;
     height: 24px;
     vertical-align: -4px;
-    color: var(--nt-accent-text);
+    color: currentColor;
     transition: color 140ms ease;
 }
 
@@ -1408,10 +1445,11 @@ input[type="text"]:focus-visible,
 .nt-ai-popover {
     position: absolute;
     top: 74px;
-    left: 50%;
-    transform: translateX(-50%);
+    right: calc(12px + var(--safe-area-right));
+    left: auto;
+    transform: none;
     z-index: 12;
-    width: 400px;
+    width: 320px;
     max-width: calc(100% - 24px);
     background-color: var(--nt-panel-elevated);
     border-radius: 8px;

@@ -471,8 +471,14 @@
 
     const CHANGELOG = [
         {
-            version: "v1.2.1",
+            version: "v1.2.2",
             latest: true,
+            summary:
+                "Fixed Editor minimap reference image upload so uploaded pictures render clearly behind track dots/grid (with a clear button); updated the Garage AI Design top-bar icon to monochrome white and tucked the AI Designer panel into the top-right corner; upgraded AI livery prompts for cohesive 60/30/10 motorsport designs; updated README credits for cwcinc and Kodub.",
+        },
+        {
+            version: "v1.2.1",
+            latest: false,
             summary:
                 "Fixed Editor Saved Schems delete mode (toggling Trash now highlights schems red and prompts to confirm deletion) and resized the oversized Trash & Saved Schems icons; fixed iPadOS Home Screen web app scale shrinking after switching apps; refined Garage Account Slot Replace flow and upgraded AI Car Designer to a top-bar button with Pattern, Rims, Exhaust, and anti-duplicate variations.",
         },
