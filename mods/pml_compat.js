@@ -257,6 +257,15 @@
             );
         }
 
+        clearModRuntime(modId) {
+            this.modRuntimeState.set(modId, {
+                status: "ready",
+                diagnostics: [],
+                instance: null,
+            });
+            window.dispatchEvent(new CustomEvent("nt-mods-changed"));
+        }
+
         _recordDiag(modId, level, message) {
             const id = modId || this._currentModId || "__global__";
             let state = this.modRuntimeState.get(id);
@@ -714,7 +723,10 @@
                     instance: null,
                 });
 
-                if (mod.versionMismatch) {
+                const isAdaptedForCurrent =
+                    Boolean(mod.adapted) || mod.adaptedFor === this.polyVersion;
+
+                if (mod.versionMismatch && !isAdaptedForCurrent) {
                     this._recordDiag(
                         mod.id,
                         "warning",

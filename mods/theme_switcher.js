@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.6",
+            version: "v1.5.7",
             latest: true,
+            items: [
+                "Marked AI-adapted mods as compatible with NovaTrack 0.6.1 (adaptedFor: 0.6.1) so stale version-mismatch warnings no longer persist after adapting.",
+                "Cleared pre-adaptation warnings and errors immediately upon saving an adapted mod and on clean reloads, displaying a clean 'Adapted' badge when loaded without errors.",
+                "Filtered version-mismatch, code-fence, and false-positive WASM noise from AI Adapt preview warnings and adapted mod status.",
+            ],
+        },
+        {
+            version: "v1.5.6",
+            latest: false,
             items: [
                 "Fixed 'Cannot declare a let variable twice: polyMod' errors in the PolyMod loader by isolating mod evaluation and rewriting duplicate polyMod declarations cleanly.",
                 "Fixed raw JSON leaking into the AI Adapt Changes Summary and auto-stripped unclosed markdown code fences silently.",

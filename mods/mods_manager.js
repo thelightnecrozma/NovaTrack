@@ -208,6 +208,9 @@
         return svg;
     }
 
+    const STALE_ADAPT_NOISE_RE =
+        /version mismatch|omitted closing code fence|\b(?:wasm|patch_i32|patch_f32|registersimworker\w*|registerphysicsmixin|polytrack_physics|webassembly|physics\s+patch)/i;
+
     function getEffectiveRuntime(loader, mod) {
         const runtime = loader.getModRuntime(mod.id);
         const staticWasm = loader.scanSourceForWasmPatches(mod.code);
@@ -216,6 +219,23 @@
                 status: "blocked",
                 diagnostics: [{ level: "blocked", message: staticWasm }],
             };
+        }
+        if (mod.adapted && runtime && Array.isArray(runtime.diagnostics)) {
+            const filtered = runtime.diagnostics.filter((d) => {
+                if (d.level !== "warning") return true;
+                return !STALE_ADAPT_NOISE_RE.test(String(d.message || ""));
+            });
+            if (filtered.length !== runtime.diagnostics.length) {
+                let nextStatus = runtime.status;
+                if (nextStatus === "warning" && !filtered.some((d) => d.level === "warning")) {
+                    nextStatus = filtered.some((d) => d.level === "error")
+                        ? "error"
+                        : filtered.some((d) => d.level === "blocked")
+                          ? "blocked"
+                          : "ready";
+                }
+                return { ...runtime, status: nextStatus, diagnostics: filtered };
+            }
         }
         return runtime;
     }
@@ -232,7 +252,7 @@
         }
         if (runtime.status === "warning") {
             const firstWarn = runtime.diagnostics.find((d) => d.level === "warning");
-            if (firstWarn && firstWarn.message.includes("Version mismatch")) {
+            if (firstWarn && firstWarn.message.includes("Version mismatch") && !mod.adapted) {
                 return { text: `Warning: v${mod.targetPolyVersion || "mismatch"}`, cls: "warning", needsAdapt: true };
             }
             const shortText =
@@ -241,11 +261,11 @@
                     : "Warning";
             return { text: shortText, cls: "warning", needsAdapt: true };
         }
-        if (mod.versionMismatch) {
+        if (mod.versionMismatch && !mod.adapted) {
             return { text: `Warning: v${mod.targetPolyVersion || "mismatch"}`, cls: "warning", needsAdapt: true };
         }
         if (mod.adapted) {
-            return { text: "AI Adapted", cls: "adapted", needsAdapt: false };
+            return { text: "Adapted", cls: "adapted", needsAdapt: false };
         }
         return { text: "Ready", cls: "ready", needsAdapt: false };
     }
@@ -780,7 +800,7 @@
                     ? data.warnings
                           .map((w) => String(w || "").trim())
                           .filter(Boolean)
-                          .filter((w) => !/omitted closing code fence/i.test(w))
+                          .filter((w) => !/omitted closing code fence|version mismatch/i.test(w))
                           .filter(
                               (w) =>
                                   originalHadWasm ||
@@ -800,8 +820,20 @@
                     const updated = loader.getModsRegistry();
                     const i = updated.findIndex((m) => m.id === mod.id);
                     if (i >= 0) {
-                        updated[i] = { ...updated[i], code: adaptedCode, adapted: true, enabled: true };
+                        const targetVer = loader.polyVersion || "0.6.1";
+                        updated[i] = {
+                            ...updated[i],
+                            code: adaptedCode,
+                            adapted: true,
+                            adaptedFor: targetVer,
+                            versionMismatch: false,
+                            targetPolyVersion: targetVer,
+                            enabled: true,
+                        };
                         loader.saveModsRegistry(updated);
+                        if (typeof loader.clearModRuntime === "function") {
+                            loader.clearModRuntime(mod.id);
+                        }
                         setStatus(`Saved AI-adapted "${mod.name}". Click Apply (Reload) to run it.`, false);
                         renderList();
                     }
