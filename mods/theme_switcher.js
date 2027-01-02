@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.12",
+            version: "v1.5.13",
             latest: true,
+            items: [
+                "Added a 'Copy Error' button (with 'Copied!' feedback) next to 'Close' on the unexpected error overlay and deduplicated repeated errors with occurrence counts like '(x21)'.",
+                "Unified all Settings row labels (toggles, sliders, and keybinds) with consistent font-family, font-size, font-weight, font-synthesis: none, and iOS text-size-adjust locking while keeping section headers distinct.",
+                "Bridged X Decimal Speedometer (We.prototype.update / speedDecimalPlaces) directly to NovaTrack 0.6.1's native Speedometer.prototype.update (SpeedometerDecimalPlaces) so configured decimal places render live during races.",
+            ],
+        },
+        {
+            version: "v1.5.12",
+            latest: false,
             items: [
                 "Normalized all Settings menu row labels to share identical font-family, font-size, font-weight, and color (disabling iOS text-size-adjust inflation) while keeping section headers distinct.",
                 "Added per-mod runtime error guards around MutationObserver, requestAnimationFrame, setInterval, and setTimeout callbacks so null-DOM TypeErrors in adapted mods log a single warning instead of spamming or crashing PolyTrack's error screen.",

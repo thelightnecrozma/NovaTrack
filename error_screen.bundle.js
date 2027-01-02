@@ -271,7 +271,34 @@
     o()(v.A, h);
     v.A && v.A.locals && v.A.locals;
     let x = null
-      , g = !1;
+      , g = !1
+      , errCounts = new Map();
+    function formatErrorList() {
+        const blocks = [];
+        for (const [msg, count] of errCounts.entries()) {
+            blocks.push(count > 1 ? `(x${count}) ${msg}` : msg);
+        }
+        return blocks.reverse().join("\n");
+    }
+    function copyTextToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+    }
+    function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+            document.execCommand("copy");
+        } catch {}
+        document.body.removeChild(ta);
+    }
     function y(e) {
         if (!g) {
             if (null == x) {
@@ -298,22 +325,52 @@
                 const a = document.createElement("textarea");
                 a.readOnly = !0,
                 e.appendChild(a);
+                const btnRow = document.createElement("div");
+                btnRow.style.display = "flex",
+                btnRow.style.gap = "10px",
+                btnRow.style.alignItems = "center",
+                btnRow.style.flexWrap = "wrap";
                 const c = document.createElement("button");
                 c.className = "button",
                 c.textContent = "Close",
                 c.addEventListener("click", ( () => {
                     document.body.removeChild(e),
                     x = null,
+                    errCounts.clear(),
                     g = !0
                 }
                 )),
-                e.appendChild(c),
+                btnRow.appendChild(c);
+                const copyBtn = document.createElement("button");
+                copyBtn.className = "button",
+                copyBtn.textContent = "Copy Error",
+                copyBtn.addEventListener("click", ( () => {
+                    const report = [
+                        t.textContent,
+                        r.textContent,
+                        o.textContent,
+                        "",
+                        a.value
+                    ].join("\n");
+                    copyTextToClipboard(report).then(() => {
+                        copyBtn.textContent = "Copied!";
+                        setTimeout(() => {
+                            copyBtn.textContent = "Copy Error";
+                        }, 1800);
+                    });
+                }
+                )),
+                btnRow.appendChild(copyBtn);
+                e.appendChild(btnRow),
                 x = {
                     element: e,
                     textArea: a
                 }
             }
-            x.textArea.value = e + "\n" + x.textArea.value
+            const key = String(e || "").trim();
+            const prev = errCounts.get(key) || 0;
+            errCounts.set(key, prev + 1);
+            x.textArea.value = formatErrorList();
         }
     }
     window.addEventListener("error", (e => {

@@ -628,10 +628,16 @@ body {
 /* =========================================================
    Settings, Multiplayer & Dialogs
    ========================================================= */
+html,
+body {
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+}
+
 .settings-menu-ui {
     box-shadow: 0 14px 40px var(--nt-shadow);
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
 }
 
 .settings-menu-ui h2 {
@@ -644,14 +650,25 @@ body {
     border-bottom-color: var(--nt-accent-border) !important;
 }
 
+.settings-menu-ui > .container > .setting {
+    align-items: center;
+}
+
 .settings-menu-ui > .container > .setting > p,
-.settings-menu-ui > .container > .setting > label {
+.settings-menu-ui > .container > .setting > label,
+.settings-menu-ui > .container > .setting > span:not(.nt-theme-swatch):not(.nt-theme-hex):not(.nt-mod-slider-val),
+.settings-menu-ui > .container > .setting.key-binding > p {
     font-family: ForcedSquare, Arial, sans-serif !important;
     font-size: 26px !important;
     font-weight: 400 !important;
     font-style: normal !important;
+    font-synthesis: none !important;
     line-height: 1.25 !important;
+    letter-spacing: 0 !important;
+    opacity: 1 !important;
     color: var(--nt-text) !important;
+    align-self: center !important;
+    flex-shrink: 1 !important;
     -webkit-text-size-adjust: 100% !important;
     text-size-adjust: 100% !important;
     -webkit-font-smoothing: antialiased;

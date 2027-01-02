@@ -172,8 +172,52 @@
             this.modRuntimeState = new Map(); // id -> { status, diagnostics, instance }
             this._currentModId = null;
             this._toastTimer = null;
+            this._presyncSpeedometerModSetting();
             this._setupKeybindListener();
             this._setupSettingsObserver();
+        }
+
+        _syncSpeedometerDecimalPlaces(rawVal) {
+            const parsed = parseInt(String(rawVal ?? "3"), 10);
+            if (!Number.isFinite(parsed)) return false;
+            const clamped = Math.max(0, Math.min(6, parsed));
+            const valStr = String(clamped);
+            try {
+                const key = "polytrack_v5_prod_settings";
+                const raw = localStorage.getItem(key);
+                let arr = [];
+                if (raw) {
+                    const parsedArr = JSON.parse(raw);
+                    if (Array.isArray(parsedArr)) arr = parsedArr;
+                }
+                const idx = arr.findIndex((item) => Array.isArray(item) && item[0] === "SpeedometerDecimalPlaces");
+                if (idx >= 0) arr[idx][1] = valStr;
+                else arr.push(["SpeedometerDecimalPlaces", valStr]);
+                localStorage.setItem(key, JSON.stringify(arr));
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        _presyncSpeedometerModSetting() {
+            if (this.safeMode) return;
+            const registry = this.getModsRegistry();
+            const hasSpeedoMod = registry.some((m) => {
+                if (!m || !m.enabled) return false;
+                const src = String(m.adaptedCode || m.code || "");
+                return (
+                    /speedDecimalPlaces/i.test(src) ||
+                    (/\b(?:We|Speedometer)\.prototype\b/i.test(src) && /Math\.trunc|toFixed/i.test(src))
+                );
+            });
+            if (!hasSpeedoMod) return;
+            const val = this.settingValues.speedDecimalPlaces ?? "3";
+            if (!("speedDecimalPlaces" in this.settingValues)) {
+                this.settingValues.speedDecimalPlaces = String(val);
+                saveJson(MOD_SETTINGS_KEY, this.settingValues);
+            }
+            this._syncSpeedometerDecimalPlaces(val);
         }
 
         // --- Registry & PolyModLoader management API ---
@@ -444,6 +488,9 @@
             };
             if (existingIdx >= 0) this.registeredSettings[existingIdx] = entry;
             else this.registeredSettings.push(entry);
+            if (settingId === "speedDecimalPlaces") {
+                this._syncSpeedometerDecimalPlaces(this.getSetting("speedDecimalPlaces") ?? defaultVal ?? "3");
+            }
             this._renderModSettingsSection();
         }
 
@@ -452,12 +499,17 @@
                 return this.settingValues[settingId];
             }
             const reg = this.registeredSettings.find((s) => s.id === settingId);
-            return reg ? reg.defaultVal : undefined;
+            if (reg) return reg.defaultVal;
+            if (settingId === "speedDecimalPlaces") return "3";
+            return undefined;
         }
 
         setSetting(settingId, value) {
             this.settingValues[settingId] = value;
             saveJson(MOD_SETTINGS_KEY, this.settingValues);
+            if (settingId === "speedDecimalPlaces") {
+                this._syncSpeedometerDecimalPlaces(value);
+            }
             window.dispatchEvent(
                 new CustomEvent("nt-mod-setting-changed", { detail: { id: settingId, value } })
             );
@@ -690,24 +742,20 @@
                 return this._applySafeMixin(targetLabel, MixinType.TAIL, [], mixinArg, null);
             }
             if (/\bWe\.prototype(?:\.update)?\b/i.test(targetLabel) || /\bSpeedometer\.prototype(?:\.update)?\b/i.test(targetLabel)) {
-                console.warn(
-                    `[NovaTrack Mods] Speedometer mixin target "${targetLabel}" did not match on window. ` +
-                    `NovaTrack 0.6.1 uses module-scoped "Speedometer.prototype.update" (not 0.6.2's "We.prototype.update") and already supports SpeedometerDecimalPlaces.`
+                const decimals = this.getSetting("speedDecimalPlaces") ?? "3";
+                this._syncSpeedometerDecimalPlaces(decimals);
+                console.log(
+                    `[NovaTrack Mods] Bridged "${targetLabel}" to NovaTrack 0.6.1 native Speedometer.prototype.update (SpeedometerDecimalPlaces=${decimals}).`
                 );
                 this._recordMixin(
                     this._currentModId,
                     methodName,
                     targetLabel,
-                    "PML",
-                    false,
-                    '0.6.1 uses module-scoped "Speedometer.prototype.update" (not 0.6.2 "We.prototype.update")'
+                    "0.6.1-BRIDGE",
+                    true,
+                    `bridged to native Speedometer.prototype.update (SpeedometerDecimalPlaces=${decimals})`
                 );
-                this._recordDiag(
-                    this._currentModId,
-                    "warning",
-                    `Warning: target not matched (${methodName} on "${targetLabel}") — NovaTrack 0.6.1 uses module-scoped Speedometer.prototype.update (try AI Adapt).`
-                );
-                return false;
+                return true;
             }
             this._recordMixin(this._currentModId, methodName, targetLabel, "PML", false, "target not found on window");
             this._recordDiag(
