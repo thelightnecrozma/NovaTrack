@@ -467,8 +467,14 @@
         const uploadBtn = document.createElement("button");
         uploadBtn.type = "button";
         uploadBtn.className = "button nt-mods-small-btn";
-        uploadBtn.innerHTML = '<img class="button-icon" src="images/load.svg" alt=""> ';
-        uploadBtn.appendChild(document.createTextNode("Or Upload Local .js"));
+        const uploadIcon = document.createElement("img");
+        uploadIcon.className = "button-icon";
+        uploadIcon.src = "images/load.svg";
+        uploadIcon.alt = "";
+        const uploadText = document.createElement("span");
+        uploadText.textContent = "Or Upload Local .js";
+        uploadBtn.appendChild(uploadIcon);
+        uploadBtn.appendChild(uploadText);
         uploadBtn.addEventListener("click", () => {
             fileInput.value = "";
             fileInput.click();

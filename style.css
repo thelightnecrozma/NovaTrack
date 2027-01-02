@@ -2892,7 +2892,10 @@ input[type="text"]:focus-visible,
 }
 
 .nt-add-mod-modal {
-    width: min(600px, 94vw);
+    width: min(92vw, 680px);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
 }
 
 .nt-add-mod-body {
@@ -2901,6 +2904,8 @@ input[type="text"]:focus-visible,
     flex-direction: column;
     gap: 14px;
     text-align: left;
+    overflow-y: auto;
+    flex: 1 1 auto;
 }
 
 .nt-add-mod-field {
@@ -2908,6 +2913,7 @@ input[type="text"]:focus-visible,
     flex-direction: column;
     gap: 6px;
     flex: 1 1 auto;
+    min-width: 0;
 }
 
 .nt-add-mod-field label {
@@ -2917,16 +2923,33 @@ input[type="text"]:focus-visible,
 }
 
 .nt-add-mod-field .nt-mods-url-input {
-    min-height: 44px;
-    font-size: 17px;
-    padding: 8px 12px;
+    flex: 0 0 auto !important;
+    width: 100%;
+    box-sizing: border-box;
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    font-size: 17px !important;
+    line-height: 1.3 !important;
+    padding: 10px 14px !important;
+    text-align: left !important;
+    border: 1px solid var(--nt-subtle-border) !important;
+    border-radius: 7px !important;
+    white-space: nowrap;
+    overflow-x: auto;
 }
 
 .nt-add-mod-row {
     display: flex;
     align-items: flex-end;
     gap: 14px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+}
+
+@media (max-width: 480px) {
+    .nt-add-mod-row {
+        flex-wrap: wrap;
+    }
 }
 
 .nt-add-mod-auto {
@@ -2934,7 +2957,9 @@ input[type="text"]:focus-visible,
 }
 
 .nt-add-auto-btn {
-    min-width: 84px;
+    min-width: 88px;
+    height: 46px !important;
+    min-height: 46px !important;
 }
 
 .nt-add-auto-btn.is-on {
@@ -2949,6 +2974,21 @@ input[type="text"]:focus-visible,
 .nt-add-mod-local-row {
     display: flex;
     align-items: center;
+}
+
+.nt-add-mod-local-row .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px !important;
+    border: 1px solid var(--nt-subtle-border);
+}
+
+.nt-add-mod-local-row .button .button-icon {
+    width: 20px;
+    height: 20px;
+    margin: 0 !important;
+    flex-shrink: 0;
 }
 
 .nt-add-mod-warn {

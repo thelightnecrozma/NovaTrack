@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.14",
+            version: "v1.5.15",
             latest: true,
+            items: [
+                "Fixed the oversized Mod URL and Mod Version input boxes inside the Add Mod modal by removing inherited flex-basis height stretching so both render as crisp 46px single-line inputs.",
+                "Aligned Mod Version and Auto Update cleanly side-by-side and added flex icon spacing to the 'Or Upload Local .js' button.",
+                "Widened the Add Mod modal with overflow-y safety scrolling so the warning banner and Back / Import buttons stay fully visible on iPad viewports.",
+            ],
+        },
+        {
+            version: "v1.5.14",
+            latest: false,
             items: [
                 "Removed the 'Safe Mode' and 'Clear All' buttons from the Mods Manager bottom action bar for a cleaner, more spacious iPad-friendly layout.",
                 "Added the full mod CDN / install link (with word-wrapping, scrolling, and a 'Copy Link' button that confirms 'Copied!') to each mod's '?' info drawer, with a 'Local / No install URL' fallback for local uploads.",
