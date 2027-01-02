@@ -250,9 +250,20 @@
         if (runtime.status === "error") {
             return { text: "Error", cls: "error", needsAdapt: true };
         }
-        if (runtime.status === "warning") {
-            const firstWarn = runtime.diagnostics.find((d) => d.level === "warning");
-            if (firstWarn && firstWarn.message.includes("Version mismatch") && !mod.adapted) {
+        const missedMixins = runtime?.mixins?.missed || 0;
+        if (runtime.status === "warning" || missedMixins > 0) {
+            const firstWarn = (runtime.diagnostics || []).find((d) => d.level === "warning");
+            if (mod.adapted) {
+                const isUnmatched =
+                    missedMixins > 0 ||
+                    (firstWarn && /target not matched|missing target|mixin/i.test(firstWarn.message));
+                return {
+                    text: isUnmatched ? "Adapted (unmatched)" : "Adapted (warning)",
+                    cls: "warning",
+                    needsAdapt: true,
+                };
+            }
+            if (firstWarn && firstWarn.message.includes("Version mismatch")) {
                 return { text: `Warning: v${mod.targetPolyVersion || "mismatch"}`, cls: "warning", needsAdapt: true };
             }
             const shortText =
@@ -872,7 +883,12 @@
             const metaLine = document.createElement("div");
             metaLine.className = "nt-pml-info-meta";
             const srcLabel = mod.sourceUrl ? mod.sourceUrl : "Local .js file";
-            metaLine.textContent = `${mod.name} v${mod.version} by ${mod.author} • ${srcLabel}`;
+            const mx = runtime?.mixins;
+            const mxSuffix =
+                mx && mx.registered > 0
+                    ? ` • Mixins: ${mx.matched} matched, ${mx.missed} missed`
+                    : "";
+            metaLine.textContent = `${mod.name} v${mod.version} by ${mod.author} • ${srcLabel}${mxSuffix}`;
             infoStrip.appendChild(metaLine);
 
             if (runtime.diagnostics && runtime.diagnostics.length > 0) {

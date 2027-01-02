@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.7",
+            version: "v1.5.8",
             latest: true,
+            items: [
+                "Styled active and cleanly loaded mod badges green (including 'Adapted' and 'Ready'), while showing an amber 'Adapted (unmatched)' badge whenever an adapted mod has unmatched mixin targets.",
+                "Added detailed console and Mods Manager mixin diagnostics showing which mods loaded and whether each mixin target matched or missed on NovaTrack 0.6.1.",
+                "Updated the AI Adapt Worker prompt with PolyTrack 0.6.1 bundle constraints and real HUD DOM selectors so adapted mods preserve UI/speedometer logic instead of emitting no-op mixins.",
+            ],
+        },
+        {
+            version: "v1.5.7",
+            latest: false,
             items: [
                 "Marked AI-adapted mods as compatible with NovaTrack 0.6.1 (adaptedFor: 0.6.1) so stale version-mismatch warnings no longer persist after adapting.",
                 "Cleared pre-adaptation warnings and errors immediately upon saving an adapted mod and on clean reloads, displaying a clean 'Adapted' badge when loaded without errors.",

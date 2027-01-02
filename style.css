@@ -2446,14 +2446,16 @@ input[type="text"]:focus-visible,
     flex-shrink: 0;
 }
 
-.nt-mod-badge.ready {
+.nt-mod-badge.ready,
+.nt-mod-badge.adapted {
     background-color: rgba(16, 185, 129, 0.22);
     color: #10b981;
 }
 
-.nt-mod-badge.adapted {
-    background-color: var(--nt-accent-surface);
-    color: var(--nt-accent-text);
+:root[data-mode="light"] .nt-mod-badge.ready,
+:root[data-mode="light"] .nt-mod-badge.adapted {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #047857;
 }
 
 .nt-mod-badge.warning {

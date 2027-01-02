@@ -253,6 +253,7 @@
                     status: "disabled",
                     diagnostics: [],
                     instance: null,
+                    mixins: { registered: 0, matched: 0, missed: 0, entries: [] },
                 }
             );
         }
@@ -262,17 +263,47 @@
                 status: "ready",
                 diagnostics: [],
                 instance: null,
+                mixins: { registered: 0, matched: 0, missed: 0, entries: [] },
             });
             window.dispatchEvent(new CustomEvent("nt-mods-changed"));
         }
 
-        _recordDiag(modId, level, message) {
+        _ensureRuntimeState(modId) {
             const id = modId || this._currentModId || "__global__";
             let state = this.modRuntimeState.get(id);
             if (!state) {
-                state = { status: "ready", diagnostics: [], instance: null };
+                state = {
+                    status: "ready",
+                    diagnostics: [],
+                    instance: null,
+                    mixins: { registered: 0, matched: 0, missed: 0, entries: [] },
+                };
                 this.modRuntimeState.set(id, state);
+            } else if (!state.mixins) {
+                state.mixins = { registered: 0, matched: 0, missed: 0, entries: [] };
             }
+            return state;
+        }
+
+        _recordMixin(modId, methodName, target, mixinName, matched, detail = "") {
+            const state = this._ensureRuntimeState(modId);
+            state.mixins.registered += 1;
+            if (matched) {
+                state.mixins.matched += 1;
+            } else {
+                state.mixins.missed += 1;
+            }
+            state.mixins.entries.push({
+                method: methodName,
+                target: String(target || ""),
+                type: String(mixinName || ""),
+                matched: Boolean(matched),
+                detail: String(detail || ""),
+            });
+        }
+
+        _recordDiag(modId, level, message) {
+            const state = this._ensureRuntimeState(modId);
             state.diagnostics.push({ level, message });
             if (level === "blocked") {
                 state.status = "blocked";
@@ -521,6 +552,7 @@
             if (typeof mixinArg === "function" && rest && rest.length === 0 && resolveTargetPath(targetLabel)) {
                 return this._applySafeMixin(targetLabel, MixinType.TAIL, [], mixinArg, null);
             }
+            this._recordMixin(this._currentModId, methodName, targetLabel, "PML", false, "target not found on window");
             this._recordDiag(
                 this._currentModId,
                 "warning",
@@ -532,6 +564,7 @@
         _applySafeMixin(path, rawMixinType, _accessors, func, _extra) {
             const pathStr = String(path || "");
             if (/physics|wasm|simworker|PATCH_I32|PATCH_F32/i.test(pathStr)) {
+                this._recordMixin(this._currentModId, "mixin", pathStr, "BLOCKED", false, "WASM/physics target");
                 this._recordDiag(
                     this._currentModId,
                     "blocked",
@@ -545,6 +578,7 @@
 
             const resolved = resolveTargetPath(pathStr);
             if (!resolved) {
+                this._recordMixin(this._currentModId, "mixin", pathStr, mixinName, false, "not found on window (closed bundle)");
                 this._recordDiag(
                     this._currentModId,
                     "warning",
@@ -554,6 +588,7 @@
             }
 
             if (typeof func !== "function") {
+                this._recordMixin(this._currentModId, "mixin", pathStr, mixinName, false, "handler is not a function");
                 this._recordDiag(
                     this._currentModId,
                     "warning",
@@ -575,6 +610,7 @@
                     }
                     return original.apply(this, args);
                 };
+                this._recordMixin(modId, "mixin", pathStr, "HEAD", true, "hooked");
                 return true;
             }
 
@@ -588,6 +624,7 @@
                     }
                     return ret;
                 };
+                this._recordMixin(modId, "mixin", pathStr, "TAIL", true, "hooked");
                 return true;
             }
 
@@ -600,10 +637,12 @@
                         return original.apply(this, args);
                     }
                 };
+                this._recordMixin(modId, "mixin", pathStr, "OVERRIDE", true, "hooked");
                 return true;
             }
 
             // Source-token rewrite mixins (INSERT, CLASSREMOVE, REPLACEBETWEEN, REMOVEBETWEEN, CLASSREPLACE, CLASSINSERT)
+            this._recordMixin(modId, "mixin", pathStr, mixinName, false, "source-token rewrite unsupported on compiled bundle");
             this._recordDiag(
                 modId,
                 "warning",
@@ -795,6 +834,36 @@
                 } finally {
                     this._currentModId = null;
                 }
+            }
+
+            // Log clear console diagnostics for loaded/adapted mods and mixin targets
+            if (registry.some((m) => m.enabled)) {
+                try {
+                    const logGroup = console.groupCollapsed || console.log;
+                    logGroup.call(
+                        console,
+                        `[NovaTrack Mods] Loaded ${loadedInstances.length}/${registry.filter((m) => m.enabled).length} enabled mod(s) on PolyTrack ${this.polyVersion}`
+                    );
+                    for (const mod of registry) {
+                        if (!mod.enabled) continue;
+                        const rt = this.getModRuntime(mod.id);
+                        const mx = rt.mixins || { registered: 0, matched: 0, missed: 0, entries: [] };
+                        const tag = mod.adapted ? "[AI Adapted]" : "[Original]";
+                        console.log(
+                            `  • ${mod.name} v${mod.version} ${tag} — status: ${rt.status} | mixins: ${mx.matched} matched, ${mx.missed} missed (${mx.registered} total)`
+                        );
+                        for (const entry of mx.entries) {
+                            const icon = entry.matched ? "MATCHED" : "MISSED";
+                            console.log(
+                                `      [${icon}] ${entry.method}(${entry.target}) [${entry.type}]${entry.detail ? " — " + entry.detail : ""}`
+                            );
+                        }
+                        for (const d of rt.diagnostics || []) {
+                            console.log(`      [${d.level.toUpperCase()}] ${d.message}`);
+                        }
+                    }
+                    if (console.groupEnd) console.groupEnd();
+                } catch {}
             }
 
             // onGameLoad lifecycle
