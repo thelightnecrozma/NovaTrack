@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.8",
+            version: "v1.5.9",
             latest: true,
+            items: [
+                "Fixed adapted-mod persistence on reload by storing adaptedCode, adaptedFor, and cleared warnings in dedicated localStorage (keyed by mod ID/URL) so the loader always executes saved adapted code directly instead of re-fetching remote code.",
+                "Added clear console logging ('Loading <name> from ADAPTED code' vs 'from REMOTE code') to verify which code path ran on startup.",
+                "Redesigned the Mods Manager into a clean two-column Available / Loaded layout in NovaTrack's warm dark/gold theme with icon/monogram mod cards, expandable '?' details drawers, a dedicated Add Mod dialog (URL, Version, Auto Update toggle), and a streamlined bottom action bar.",
+            ],
+        },
+        {
+            version: "v1.5.8",
+            latest: false,
             items: [
                 "Styled active and cleanly loaded mod badges green (including 'Adapted' and 'Ready'), while showing an amber 'Adapted (unmatched)' badge whenever an adapted mod has unmatched mixin targets.",
                 "Added detailed console and Mods Manager mixin diagnostics showing which mods loaded and whether each mixin target matched or missed on NovaTrack 0.6.1.",

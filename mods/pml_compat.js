@@ -187,6 +187,96 @@
             window.dispatchEvent(new CustomEvent("nt-mods-changed"));
         }
 
+        _adaptedKeysForMod(mod) {
+            const keys = [];
+            if (!mod || typeof mod !== "object") return keys;
+            if (mod.id) keys.push(`id:${String(mod.id).trim().toLowerCase()}`);
+            if (mod.sourceUrl) keys.push(`url:${String(mod.sourceUrl).trim().replace(/\/+$/, "").toLowerCase()}`);
+            if (mod.entryUrl) keys.push(`entry:${String(mod.entryUrl).trim().toLowerCase()}`);
+            return keys;
+        }
+
+        getSavedAdaptedRecord(mod) {
+            if (!mod || typeof mod !== "object") return null;
+            if (mod.adapted && typeof mod.adaptedCode === "string" && mod.adaptedCode.trim()) {
+                return {
+                    adapted: true,
+                    adaptedCode: mod.adaptedCode,
+                    adaptedFor: mod.adaptedFor || this.polyVersion,
+                };
+            }
+            const store = loadJson("nt_adapted_mods_v1", {});
+            if (store && typeof store === "object") {
+                for (const key of this._adaptedKeysForMod(mod)) {
+                    const rec = store[key];
+                    if (rec && rec.adapted && typeof rec.adaptedCode === "string" && rec.adaptedCode.trim()) {
+                        return rec;
+                    }
+                }
+            }
+            if (mod.adapted && typeof mod.code === "string" && mod.code.trim()) {
+                return {
+                    adapted: true,
+                    adaptedCode: mod.code,
+                    adaptedFor: mod.adaptedFor || this.polyVersion,
+                };
+            }
+            return null;
+        }
+
+        saveAdaptedMod(mod, adaptedCode) {
+            const cleanCode = String(adaptedCode || "").trim();
+            if (!mod || !cleanCode) return false;
+            const targetVer = this.polyVersion || "0.6.1";
+            const store = loadJson("nt_adapted_mods_v1", {});
+            const record = {
+                id: mod.id,
+                adapted: true,
+                adaptedFor: targetVer,
+                adaptedCode: cleanCode,
+                savedAt: Date.now(),
+            };
+            for (const key of this._adaptedKeysForMod(mod)) {
+                store[key] = record;
+            }
+            saveJson("nt_adapted_mods_v1", store);
+
+            const list = this.getModsRegistry();
+            const idx = list.findIndex((m) => m.id === mod.id);
+            if (idx >= 0) {
+                list[idx] = {
+                    ...list[idx],
+                    code: cleanCode,
+                    adaptedCode: cleanCode,
+                    adapted: true,
+                    adaptedFor: targetVer,
+                    versionMismatch: false,
+                    targetPolyVersion: targetVer,
+                    clearedWarnings: true,
+                    adaptedAt: record.savedAt,
+                };
+                this.saveModsRegistry(list);
+            }
+            this.clearModRuntime(mod.id);
+            return true;
+        }
+
+        removeAdaptedMod(mod) {
+            if (!mod) return;
+            const store = loadJson("nt_adapted_mods_v1", {});
+            if (!store || typeof store !== "object") return;
+            for (const key of this._adaptedKeysForMod(mod)) {
+                delete store[key];
+            }
+            saveJson("nt_adapted_mods_v1", store);
+        }
+
+        clearAllAdaptedMods() {
+            try {
+                localStorage.removeItem("nt_adapted_mods_v1");
+            } catch {}
+        }
+
         saveModsToLocalStorage() {
             this.saveModsRegistry(this.getModsRegistry());
         }
@@ -215,6 +305,8 @@
         removeMod(modOrId) {
             const id = typeof modOrId === "string" ? modOrId : modOrId?.id || modOrId?.modID;
             if (!id) return false;
+            const existing = this.getModsRegistry().find((m) => m.id === id);
+            if (existing) this.removeAdaptedMod(existing);
             const list = this.getModsRegistry().filter((m) => m.id !== id);
             this.saveModsRegistry(list);
             return true;
@@ -662,10 +754,14 @@
             return null;
         }
 
-        async _instantiateMod(mod) {
-            // If the mod has an ES module entryUrl (e.g. from PolyModLoader CDN) and isn't locally AI-adapted,
-            // try dynamic import() first so real `export const polyMod = ...` modules work natively!
-            if (mod.entryUrl && !mod.adapted) {
+        async _instantiateMod(mod, adaptedRecord = null) {
+            const savedAdapted = adaptedRecord || this.getSavedAdaptedRecord(mod);
+            const useAdapted = Boolean(savedAdapted && savedAdapted.adaptedCode);
+
+            if (useAdapted) {
+                console.log(`[NovaTrack Mods] Loading ${mod.name} from ADAPTED code (adaptedFor: ${savedAdapted.adaptedFor || this.polyVersion})`);
+            } else if (mod.entryUrl) {
+                console.log(`[NovaTrack Mods] Loading ${mod.name} from REMOTE code (${mod.entryUrl})`);
                 try {
                     const modImport = await import(/* webpackIgnore: true */ mod.entryUrl);
                     const exported = modImport?.polyMod || modImport?.default || null;
@@ -674,10 +770,12 @@
                 } catch {
                     // Fall back to executing the stored source code below
                 }
+            } else {
+                console.log(`[NovaTrack Mods] Loading ${mod.name} from LOCAL code`);
             }
 
-            // Fallback: transform standard PolyMod ES module exports (`export const/let/var polyMod`, `export { polyMod }`, `export default`)
-            const rawCode = String(mod.code || "");
+            // Execute saved adaptedCode (when adapted) or fallback stored source code
+            const rawCode = String(useAdapted ? savedAdapted.adaptedCode : mod.code || "");
             const namedExportMatch = rawCode.match(/\bexport\s*\{\s*([^}]+)\}/);
             let exportedVarName = null;
             if (namedExportMatch) {
@@ -734,6 +832,7 @@
                         status: "disabled",
                         diagnostics: [{ level: "warning", message: "Skipped (Safe Mode active)" }],
                         instance: null,
+                        mixins: { registered: 0, matched: 0, missed: 0, entries: [] },
                     });
                 }
                 if (registry.length > 0) {
@@ -752,6 +851,7 @@
                         status: "disabled",
                         diagnostics: [],
                         instance: null,
+                        mixins: { registered: 0, matched: 0, missed: 0, entries: [] },
                     });
                     continue;
                 }
@@ -760,10 +860,12 @@
                     status: "ready",
                     diagnostics: [],
                     instance: null,
+                    mixins: { registered: 0, matched: 0, missed: 0, entries: [] },
                 });
 
+                const adaptedRecord = this.getSavedAdaptedRecord(mod);
                 const isAdaptedForCurrent =
-                    Boolean(mod.adapted) || mod.adaptedFor === this.polyVersion;
+                    Boolean(adaptedRecord) || Boolean(mod.adapted) || mod.adaptedFor === this.polyVersion;
 
                 if (mod.versionMismatch && !isAdaptedForCurrent) {
                     this._recordDiag(
@@ -773,7 +875,8 @@
                     );
                 }
 
-                const wasmBlockMsg = this.scanSourceForWasmPatches(mod.code);
+                const effectiveCode = adaptedRecord ? adaptedRecord.adaptedCode : mod.code;
+                const wasmBlockMsg = this.scanSourceForWasmPatches(effectiveCode);
                 if (wasmBlockMsg) {
                     this._recordDiag(mod.id, "blocked", wasmBlockMsg);
                     continue;
@@ -781,7 +884,7 @@
 
                 this._currentModId = mod.id;
                 try {
-                    const inst = await this._instantiateMod(mod);
+                    const inst = await this._instantiateMod(mod, adaptedRecord);
                     if (inst) {
                         if (mod.iconSrc && !inst.iconSrc) safeSetProp(inst, "iconSrc", mod.iconSrc);
                         if (mod.sourceUrl) {

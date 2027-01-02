@@ -2536,11 +2536,307 @@ input[type="text"]:focus-visible,
     box-shadow: inset 0 1px 0 var(--nt-subtle-border);
 }
 
-.nt-mods-footer-left {
+.nt-mods-footer-left,
+.nt-mods-footer-right {
     display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+}
+
+.nt-mods-modal.nt-mods-two-col {
+    width: min(920px, 95vw);
+    max-height: 88vh;
+}
+
+.nt-mods-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    min-height: 280px;
+}
+
+@media (max-width: 700px) {
+    .nt-mods-columns {
+        grid-template-columns: 1fr;
+    }
+}
+
+.nt-mods-col {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--nt-bg);
+    border: 1px solid var(--nt-subtle-border);
+    border-radius: 8px;
+    overflow: hidden;
+    min-height: 240px;
+    max-height: 46vh;
+}
+
+.nt-mods-col-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background-color: var(--nt-panel);
+    border-bottom: 1px solid var(--nt-subtle-border);
+    font-size: 18px;
+    color: var(--nt-accent-text);
+    letter-spacing: 0.3px;
+}
+
+.nt-mods-col-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background-color: var(--nt-accent-surface);
+    color: var(--nt-accent-text);
+    font-size: 14px;
+    font-style: normal;
+}
+
+.nt-mods-col-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+}
+
+.nt-mod-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 7px;
+    background-color: var(--nt-panel);
+    border: 1px solid var(--nt-subtle-border);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.nt-mod-card:hover {
+    background-color: var(--nt-panel-elevated);
+}
+
+.nt-mod-card.selected {
+    background-color: var(--nt-accent-surface);
+    border-color: var(--nt-accent-border-strong);
+    box-shadow: 0 0 0 1px var(--nt-accent-border);
+}
+
+.nt-mod-card.is-available:not(.selected) {
+    opacity: 0.88;
+}
+
+.nt-mod-card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.nt-mod-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background-color: var(--nt-accent-surface);
+    border: 1px solid var(--nt-accent-border);
+    color: var(--nt-accent-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: bold;
+    font-style: normal;
+    overflow: hidden;
+}
+
+.nt-mod-card-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.nt-mod-card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.nt-mod-card-name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+
+.nt-mod-card-name {
+    font-size: 19px;
+    color: var(--nt-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nt-mod-card-ver {
+    font-size: 14px;
+    color: var(--nt-text);
+    opacity: 0.72;
+    font-style: normal;
+    flex-shrink: 0;
+}
+
+.nt-mod-card-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.nt-mod-card-author {
+    font-size: 14px;
+    color: var(--nt-text);
+    opacity: 0.78;
+    font-style: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nt-mod-card-info-btn {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    padding: 0 !important;
+    font-size: 17px !important;
+    font-style: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.nt-mod-card-info-btn.active {
+    background-color: var(--nt-accent) !important;
+    color: var(--nt-accent-ink) !important;
+}
+
+.nt-mod-card-details {
+    padding-top: 8px;
+    border-top: 1px solid var(--nt-subtle-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nt-mod-detail-meta {
+    font-size: 13px;
+    color: var(--nt-text);
+    opacity: 0.82;
+    font-style: normal;
+    word-break: break-all;
+}
+
+.nt-mod-detail-diags {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nt-mod-detail-diag {
+    font-size: 13px;
+    font-style: normal;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+}
+
+.nt-mod-detail-diag.error,
+.nt-mod-detail-diag.blocked {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #ef4444;
+}
+
+.nt-mod-detail-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.nt-add-mod-modal {
+    width: min(520px, 94vw);
+}
+
+.nt-add-mod-body {
+    padding: 14px 16px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: left;
+}
+
+.nt-add-mod-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1 1 auto;
+}
+
+.nt-add-mod-field label {
+    font-size: 16px;
+    color: var(--nt-accent-text);
+    font-style: normal;
+}
+
+.nt-add-mod-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.nt-add-mod-auto {
+    flex: 0 0 auto;
+}
+
+.nt-add-auto-btn {
+    min-width: 72px;
+}
+
+.nt-add-auto-btn.is-on {
+    background-color: rgba(16, 185, 129, 0.24) !important;
+    color: #10b981 !important;
+}
+
+:root[data-mode="light"] .nt-add-auto-btn.is-on {
+    color: #047857 !important;
+}
+
+.nt-add-mod-local-row {
+    display: flex;
+    align-items: center;
+}
+
+.nt-add-mod-warn {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #f59e0b;
+    font-size: 15px;
+    font-style: normal;
 }
 
 .nt-adapt-body {

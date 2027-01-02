@@ -53,10 +53,11 @@
         return 0;
     }
 
-    async function resolveModFromUrl(rawInput) {
+    async function resolveModFromUrl(rawInput, requestedVersion = "latest") {
         const loader = getLoader();
         const polyVersion = loader?.polyVersion || "0.6.1";
         const cleaned = String(rawInput || "").trim().replace(/\/+$/, "");
+        const reqVer = String(requestedVersion || "latest").trim();
         if (!cleaned) throw new Error("Enter a PolyModLoader base URL or .js URL first.");
 
         const normalizedUrl = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
@@ -88,7 +89,7 @@
 
         // Exact 3-step PolyModLoader base-URL flow:
         // 1. Fetch <base>/manifest.json (name, author, id, latest)
-        // 2. Resolve version from manifest.latest[polyVersion] (falling back to newest with versionMismatch warning)
+        // 2. Resolve version from requestedVersion or manifest.latest[polyVersion] (falling back to newest with versionMismatch warning)
         // 3. Fetch <base>/<version>/version.json (main, targets, dependencies), icon.png, and <base>/<version>/<main>
         let manifestJson = null;
         try {
@@ -112,9 +113,12 @@
             let mainEntry = pm.main || manifestJson.main || "";
             let dependencies = Array.isArray(manifestJson.dependencies) ? manifestJson.dependencies : [];
 
-            // Step 2: Resolve version from manifest.latest map
+            // Step 2: Resolve version from explicit requestedVersion or manifest.latest map
             const latestMap = manifestJson.latest && typeof manifestJson.latest === "object" ? manifestJson.latest : null;
-            if (latestMap && Object.keys(latestMap).length > 0) {
+            if (reqVer && reqVer.toLowerCase() !== "latest") {
+                modVersion = reqVer;
+                versionDir = `${normalizedUrl}/${modVersion.replace(/^\/+|\/+$/g, "")}`;
+            } else if (latestMap && Object.keys(latestMap).length > 0) {
                 if (latestMap[polyVersion]) {
                     modVersion = String(latestMap[polyVersion]).trim();
                     targetPolyVersion = polyVersion;
@@ -125,7 +129,9 @@
                     versionMismatch = true;
                 }
                 versionDir = `${normalizedUrl}/${modVersion.replace(/^\/+|\/+$/g, "")}`;
+            }
 
+            if (versionDir !== normalizedUrl) {
                 // Step 3: Fetch <base>/<version>/version.json
                 try {
                     const rawVerJson = await fetchTextChecked(`${versionDir}/version.json`, `${modVersion}/version.json`);
@@ -371,6 +377,216 @@
         });
     }
 
+    function getModMonogram(name) {
+        const words = String(name || "M").trim().split(/[\s_-]+/).filter(Boolean);
+        if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+        return String(name || "M").trim().slice(0, 2).toUpperCase() || "MD";
+    }
+
+    function openAddModDialog({ onImportUrl, onImportFile }) {
+        document.getElementById("nt-add-mod-overlay")?.remove();
+
+        const overlay = document.createElement("div");
+        overlay.id = "nt-add-mod-overlay";
+        overlay.className = "nt-mods-overlay nt-adapt-overlay";
+
+        const modal = document.createElement("div");
+        modal.className = "nt-mods-modal nt-add-mod-modal";
+
+        const header = document.createElement("div");
+        header.className = "nt-mods-header";
+        const title = document.createElement("h2");
+        title.textContent = "Add Mod";
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "button nt-totw-close";
+        closeBtn.textContent = "×";
+        header.appendChild(title);
+        header.appendChild(closeBtn);
+        modal.appendChild(header);
+
+        const body = document.createElement("div");
+        body.className = "nt-add-mod-body";
+
+        const urlGroup = document.createElement("div");
+        urlGroup.className = "nt-add-mod-field";
+        const urlLabel = document.createElement("label");
+        urlLabel.textContent = "Mod URL";
+        const urlInput = document.createElement("input");
+        urlInput.type = "text";
+        urlInput.className = "nt-mods-url-input";
+        urlInput.placeholder = "https://cdn.polymodloader.com/gh/user/repo/main";
+        urlInput.setAttribute("aria-label", "Mod URL");
+        urlGroup.appendChild(urlLabel);
+        urlGroup.appendChild(urlInput);
+        body.appendChild(urlGroup);
+
+        const row2 = document.createElement("div");
+        row2.className = "nt-add-mod-row";
+
+        const verGroup = document.createElement("div");
+        verGroup.className = "nt-add-mod-field";
+        const verLabel = document.createElement("label");
+        verLabel.textContent = "Mod Version";
+        const verInput = document.createElement("input");
+        verInput.type = "text";
+        verInput.className = "nt-mods-url-input";
+        verInput.value = "latest";
+        verInput.placeholder = "latest";
+        verInput.setAttribute("aria-label", "Mod Version");
+        verGroup.appendChild(verLabel);
+        verGroup.appendChild(verInput);
+
+        const autoGroup = document.createElement("div");
+        autoGroup.className = "nt-add-mod-field nt-add-mod-auto";
+        const autoLabel = document.createElement("label");
+        autoLabel.textContent = "Auto Update";
+        let autoUpdate = true;
+        const autoBtn = document.createElement("button");
+        autoBtn.type = "button";
+        autoBtn.className = "button nt-mods-small-btn nt-add-auto-btn is-on";
+        autoBtn.textContent = "ON";
+        autoBtn.addEventListener("click", () => {
+            autoUpdate = !autoUpdate;
+            autoBtn.textContent = autoUpdate ? "ON" : "OFF";
+            autoBtn.classList.toggle("is-on", autoUpdate);
+        });
+        autoGroup.appendChild(autoLabel);
+        autoGroup.appendChild(autoBtn);
+
+        row2.appendChild(verGroup);
+        row2.appendChild(autoGroup);
+        body.appendChild(row2);
+
+        const localRow = document.createElement("div");
+        localRow.className = "nt-add-mod-local-row";
+        const fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.accept = ".js,text/javascript,application/javascript";
+        fileInput.style.display = "none";
+        const uploadBtn = document.createElement("button");
+        uploadBtn.type = "button";
+        uploadBtn.className = "button nt-mods-small-btn";
+        uploadBtn.innerHTML = '<img class="button-icon" src="images/load.svg" alt=""> ';
+        uploadBtn.appendChild(document.createTextNode("Or Upload Local .js"));
+        uploadBtn.addEventListener("click", () => {
+            fileInput.value = "";
+            fileInput.click();
+        });
+        localRow.appendChild(uploadBtn);
+        localRow.appendChild(fileInput);
+        body.appendChild(localRow);
+
+        const warnBox = document.createElement("div");
+        warnBox.className = "nt-add-mod-warn";
+        warnBox.textContent = "Only install mods from trusted sources!";
+        body.appendChild(warnBox);
+
+        const dialogStatus = document.createElement("div");
+        dialogStatus.className = "nt-mods-status hidden";
+        body.appendChild(dialogStatus);
+
+        const actions = document.createElement("div");
+        actions.className = "nt-adapt-actions";
+
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "button nt-mods-small-btn";
+        backBtn.textContent = "Back";
+
+        const importBtn = document.createElement("button");
+        importBtn.type = "button";
+        importBtn.className = "button nt-mods-primary";
+        importBtn.textContent = "Import";
+
+        actions.appendChild(backBtn);
+        actions.appendChild(importBtn);
+        body.appendChild(actions);
+
+        modal.appendChild(body);
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(() => {
+            overlay.classList.add("nt-modal-open");
+            urlInput.focus();
+        });
+
+        let closing = false;
+        function closeDialog() {
+            if (closing) return;
+            closing = true;
+            document.removeEventListener("keydown", onEsc);
+            overlay.classList.remove("nt-modal-open");
+            setTimeout(() => overlay.remove(), 160);
+        }
+        function onEsc(e) {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                closeDialog();
+            }
+        }
+        document.addEventListener("keydown", onEsc);
+        closeBtn.addEventListener("click", closeDialog);
+        backBtn.addEventListener("click", closeDialog);
+        overlay.addEventListener("mousedown", (e) => {
+            if (e.target === overlay) closeDialog();
+        });
+
+        [urlInput, verInput].forEach((inp) => {
+            inp.addEventListener("keydown", (e) => {
+                e.stopPropagation();
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    importBtn.click();
+                }
+            });
+            inp.addEventListener("keyup", (e) => e.stopPropagation());
+        });
+
+        fileInput.addEventListener("change", async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                const code = await file.text();
+                if (!code.trim()) {
+                    dialogStatus.textContent = "Selected .js file is empty.";
+                    dialogStatus.className = "nt-mods-status error";
+                    return;
+                }
+                onImportFile(code, file.name.replace(/\.js$/i, ""));
+                closeDialog();
+            } catch (err) {
+                dialogStatus.textContent = err?.message || "Failed to read .js file.";
+                dialogStatus.className = "nt-mods-status error";
+            }
+        });
+
+        importBtn.addEventListener("click", async () => {
+            const rawUrl = urlInput.value.trim();
+            if (!rawUrl) {
+                dialogStatus.textContent = "Enter a PolyModLoader base URL or .js URL first.";
+                dialogStatus.className = "nt-mods-status error";
+                return;
+            }
+            importBtn.disabled = true;
+            importBtn.textContent = "Importing...";
+            dialogStatus.textContent = "Resolving manifest.json → version.json and downloading mod...";
+            dialogStatus.className = "nt-mods-status";
+            try {
+                const resolved = await resolveModFromUrl(rawUrl, verInput.value.trim() || "latest");
+                onImportUrl(resolved, autoUpdate);
+                closeDialog();
+            } catch (err) {
+                dialogStatus.textContent = err?.message || "Failed to import mod from URL.";
+                dialogStatus.className = "nt-mods-status error";
+            } finally {
+                importBtn.disabled = false;
+                importBtn.textContent = "Import";
+            }
+        });
+    }
+
     function openModsManager() {
         const loader = getLoader();
         if (!loader) return;
@@ -378,15 +594,15 @@
         document.getElementById("nt-mods-overlay")?.remove();
 
         let selectedModId = loader.getModsRegistry()[0]?.id || null;
+        const expandedIds = new Set();
 
         const overlay = document.createElement("div");
         overlay.id = "nt-mods-overlay";
         overlay.className = "nt-mods-overlay";
 
         const modal = document.createElement("div");
-        modal.className = "nt-mods-modal";
+        modal.className = "nt-mods-modal nt-mods-two-col";
 
-        // Header
         const header = document.createElement("div");
         header.className = "nt-mods-header";
 
@@ -416,7 +632,6 @@
         const body = document.createElement("div");
         body.className = "nt-mods-body";
 
-        // Compact one-time security notice
         let secAck = false;
         try {
             secAck = localStorage.getItem(SEC_ACK_KEY) === "1";
@@ -426,7 +641,7 @@
             secBox.className = "nt-mods-security";
             const secMsg = document.createElement("span");
             secMsg.textContent =
-                "Security Notice: External JS mods run in page context. Only add mods from trusted sources (WASM physics patches are blocked).";
+                "Security Notice: External JS mods run in page context. Only install mods from trusted sources (WASM physics patches are blocked).";
             const ackBtn = document.createElement("button");
             ackBtn.type = "button";
             ackBtn.className = "button nt-mods-small-btn";
@@ -442,74 +657,85 @@
             body.appendChild(secBox);
         }
 
-        // Collapsible Add Mod bar (Base URL or local .js upload)
-        const addDrawer = document.createElement("div");
-        addDrawer.className = "nt-mods-import-row hidden";
+        const statusLine = document.createElement("div");
+        statusLine.className = "nt-mods-status hidden";
+        body.appendChild(statusLine);
 
-        const fileInput = document.createElement("input");
-        fileInput.type = "file";
-        fileInput.accept = ".js,text/javascript,application/javascript";
-        fileInput.style.display = "none";
+        const columns = document.createElement("div");
+        columns.className = "nt-mods-columns";
 
-        const urlInput = document.createElement("input");
-        urlInput.type = "text";
-        urlInput.className = "nt-mods-url-input";
-        urlInput.placeholder = "https://cdn.polymodloader.com/gh/user/repo/main";
-        urlInput.setAttribute("aria-label", "PolyModLoader base URL or .js URL");
-        urlInput.addEventListener("keydown", (e) => {
-            e.stopPropagation();
-            if (e.key === "Enter") {
-                e.preventDefault();
-                urlBtn.click();
-            }
-        });
-        urlInput.addEventListener("keyup", (e) => e.stopPropagation());
+        const availCol = document.createElement("div");
+        availCol.className = "nt-mods-col";
+        const availHead = document.createElement("div");
+        availHead.className = "nt-mods-col-header";
+        const availTitle = document.createElement("span");
+        availTitle.textContent = "Available";
+        const availCount = document.createElement("span");
+        availCount.className = "nt-mods-col-count";
+        availCount.textContent = "0";
+        availHead.appendChild(availTitle);
+        availHead.appendChild(availCount);
+        const availList = document.createElement("div");
+        availList.className = "nt-mods-col-list";
+        availCol.appendChild(availHead);
+        availCol.appendChild(availList);
 
-        const urlBtn = document.createElement("button");
-        urlBtn.type = "button";
-        urlBtn.className = "button nt-mods-small-btn nt-mods-primary-sm";
-        urlBtn.textContent = "Import URL";
+        const loadedCol = document.createElement("div");
+        loadedCol.className = "nt-mods-col";
+        const loadedHead = document.createElement("div");
+        loadedHead.className = "nt-mods-col-header";
+        const loadedTitle = document.createElement("span");
+        loadedTitle.textContent = "Loaded";
+        const loadedCount = document.createElement("span");
+        loadedCount.className = "nt-mods-col-count";
+        loadedCount.textContent = "0";
+        loadedHead.appendChild(loadedTitle);
+        loadedHead.appendChild(loadedCount);
+        const loadedList = document.createElement("div");
+        loadedList.className = "nt-mods-col-list";
+        loadedCol.appendChild(loadedHead);
+        loadedCol.appendChild(loadedList);
 
-        const uploadBtn = document.createElement("button");
-        uploadBtn.type = "button";
-        uploadBtn.className = "button nt-mods-small-btn";
-        uploadBtn.innerHTML = '<img class="button-icon" src="images/load.svg" alt=""> ';
-        uploadBtn.appendChild(document.createTextNode("Local .js"));
+        columns.appendChild(availCol);
+        columns.appendChild(loadedCol);
+        body.appendChild(columns);
 
-        addDrawer.appendChild(urlInput);
-        addDrawer.appendChild(urlBtn);
-        addDrawer.appendChild(uploadBtn);
-        addDrawer.appendChild(fileInput);
+        const footer = document.createElement("div");
+        footer.className = "nt-mods-footer nt-mods-bottom-bar";
 
-        // Sleek PMLCore-style Action Bar (wired to selected mod)
-        const actionBar = document.createElement("div");
-        actionBar.className = "nt-pml-action-bar";
+        const leftActions = document.createElement("div");
+        leftActions.className = "nt-mods-footer-left";
 
-        const addToggleBtn = document.createElement("button");
-        addToggleBtn.type = "button";
-        addToggleBtn.className = "button nt-mods-small-btn";
-        addToggleBtn.textContent = "+ Add";
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "button nt-mods-small-btn";
+        backBtn.textContent = "Back";
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "button nt-mods-small-btn nt-mods-primary-sm";
+        addBtn.textContent = "+ Add";
 
         const toggleLoadBtn = document.createElement("button");
         toggleLoadBtn.type = "button";
         toggleLoadBtn.className = "button nt-mods-small-btn";
-        toggleLoadBtn.textContent = "Unload";
+        toggleLoadBtn.textContent = "Load";
 
         const upBtn = document.createElement("button");
         upBtn.type = "button";
         upBtn.className = "button nt-mods-icon-btn";
         upBtn.textContent = "↑";
-        upBtn.title = "Increase priority (move up)";
+        upBtn.title = "Move up in load order";
 
         const downBtn = document.createElement("button");
         downBtn.type = "button";
         downBtn.className = "button nt-mods-icon-btn";
         downBtn.textContent = "↓";
-        downBtn.title = "Decrease priority (move down)";
+        downBtn.title = "Move down in load order";
 
         const adaptBtn = document.createElement("button");
         adaptBtn.type = "button";
-        adaptBtn.className = "button nt-mods-small-btn nt-mods-adapt-btn hidden";
+        adaptBtn.className = "button nt-mods-small-btn nt-mods-adapt-btn";
         adaptBtn.textContent = "AI Adapt";
 
         const removeBtn = document.createElement("button");
@@ -517,36 +743,16 @@
         removeBtn.className = "button nt-mods-small-btn nt-mods-danger";
         removeBtn.textContent = "Remove";
 
-        actionBar.appendChild(addToggleBtn);
-        actionBar.appendChild(toggleLoadBtn);
-        actionBar.appendChild(upBtn);
-        actionBar.appendChild(downBtn);
-        actionBar.appendChild(adaptBtn);
-        actionBar.appendChild(removeBtn);
+        leftActions.appendChild(backBtn);
+        leftActions.appendChild(addBtn);
+        leftActions.appendChild(toggleLoadBtn);
+        leftActions.appendChild(upBtn);
+        leftActions.appendChild(downBtn);
+        leftActions.appendChild(adaptBtn);
+        leftActions.appendChild(removeBtn);
 
-        body.appendChild(actionBar);
-        body.appendChild(addDrawer);
-
-        const statusLine = document.createElement("div");
-        statusLine.className = "nt-mods-status hidden";
-        body.appendChild(statusLine);
-
-        // Clean scrollable list of installed mods
-        const listEl = document.createElement("div");
-        listEl.className = "nt-pml-list";
-        body.appendChild(listEl);
-
-        // Selected mod detail/info strip
-        const infoStrip = document.createElement("div");
-        infoStrip.className = "nt-pml-info-strip hidden";
-        body.appendChild(infoStrip);
-
-        // Compact Footer
-        const footer = document.createElement("div");
-        footer.className = "nt-mods-footer";
-
-        const leftFooter = document.createElement("div");
-        leftFooter.className = "nt-mods-footer-left";
+        const rightActions = document.createElement("div");
+        rightActions.className = "nt-mods-footer-right";
 
         const safeBtn = document.createElement("button");
         safeBtn.type = "button";
@@ -565,12 +771,10 @@
         clearBtn.textContent = "Clear All";
         clearBtn.addEventListener("click", () => {
             if (!window.confirm("Remove all installed mods and reload?")) return;
+            if (typeof loader.clearAllAdaptedMods === "function") loader.clearAllAdaptedMods();
             loader.saveModsRegistry([]);
             window.location.reload();
         });
-
-        leftFooter.appendChild(safeBtn);
-        leftFooter.appendChild(clearBtn);
 
         const applyBtn = document.createElement("button");
         applyBtn.type = "button";
@@ -582,8 +786,12 @@
             window.location.href = url.toString();
         });
 
-        footer.appendChild(leftFooter);
-        footer.appendChild(applyBtn);
+        rightActions.appendChild(safeBtn);
+        rightActions.appendChild(clearBtn);
+        rightActions.appendChild(applyBtn);
+
+        footer.appendChild(leftActions);
+        footer.appendChild(rightActions);
 
         modal.appendChild(body);
         modal.appendChild(footer);
@@ -613,82 +821,51 @@
                 versionMismatch: Boolean(extra?.versionMismatch),
                 targetPolyVersion: extra?.targetPolyVersion || loader.polyVersion || "0.6.1",
                 dependencies: Array.isArray(extra?.dependencies) ? extra.dependencies : [],
+                autoUpdate: extra?.autoUpdate !== undefined ? Boolean(extra.autoUpdate) : true,
                 code,
-                enabled: true,
+                enabled: false,
                 adapted: false,
                 createdAt: Date.now(),
             };
-            if (existingIdx >= 0) list[existingIdx] = entry;
-            else list.push(entry);
+            if (existingIdx >= 0) {
+                if (typeof loader.removeAdaptedMod === "function") loader.removeAdaptedMod(list[existingIdx]);
+                list[existingIdx] = entry;
+            } else {
+                list.push(entry);
+            }
             loader.saveModsRegistry(list);
             selectedModId = entry.id;
 
             const wasmBlock = loader.scanSourceForWasmPatches(code);
             if (wasmBlock) {
-                setStatus(`Added "${entry.name}" — ${wasmBlock}`, true);
+                setStatus(`Added "${entry.name}" to Available — ${wasmBlock}`, true);
             } else if (entry.versionMismatch) {
                 setStatus(
-                    `Added "${entry.name}" v${entry.version} (built for PolyTrack ${entry.targetPolyVersion}; version mismatch warning). Click Apply (Reload) to activate.`,
+                    `Added "${entry.name}" v${entry.version} to Available (built for PolyTrack ${entry.targetPolyVersion}). Select it and click Load (or AI Adapt).`,
                     false
                 );
             } else {
-                setStatus(`Added "${entry.name}" v${entry.version}. Click Apply (Reload) to activate.`, false);
+                setStatus(`Added "${entry.name}" v${entry.version} to Available. Click Load, then Apply (Reload).`, false);
             }
-            addDrawer.classList.add("hidden");
-            addToggleBtn.classList.remove("selected");
-            renderList();
+            renderColumns();
         }
 
-        addToggleBtn.addEventListener("click", () => {
-            const isHidden = addDrawer.classList.toggle("hidden");
-            addToggleBtn.classList.toggle("selected", !isHidden);
-            if (!isHidden) setTimeout(() => urlInput.focus(), 0);
-        });
-
-        uploadBtn.addEventListener("click", () => {
-            fileInput.value = "";
-            fileInput.click();
-        });
-
-        fileInput.addEventListener("change", async (e) => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            try {
-                const code = await file.text();
-                if (!code.trim()) {
-                    setStatus("Selected .js file is empty.", true);
-                    return;
-                }
-                addModEntry(code, file.name.replace(/\.js$/i, ""), "file");
-            } catch (err) {
-                setStatus(err?.message || "Failed to read .js file.", true);
-            }
-        });
-
-        urlBtn.addEventListener("click", async () => {
-            const rawUrl = urlInput.value.trim();
-            if (!rawUrl) {
-                setStatus("Enter a PolyModLoader base URL or .js URL first.", true);
-                return;
-            }
-            urlBtn.disabled = true;
-            setStatus("Resolving manifest.json → version.json and downloading mod...", false);
-            try {
-                const resolved = await resolveModFromUrl(rawUrl);
-                urlInput.value = "";
-                addModEntry(
-                    resolved.code,
-                    resolved.fallbackName,
-                    "url",
-                    resolved.resolvedUrl,
-                    resolved.manifestMeta,
-                    resolved
-                );
-            } catch (err) {
-                setStatus(err?.message || "Failed to import mod from URL.", true);
-            } finally {
-                urlBtn.disabled = false;
-            }
+        addBtn.addEventListener("click", () => {
+            openAddModDialog({
+                onImportUrl: (resolved, autoUpdate) => {
+                    addModEntry(
+                        resolved.code,
+                        resolved.fallbackName,
+                        "url",
+                        resolved.resolvedUrl,
+                        resolved.manifestMeta,
+                        { ...resolved, autoUpdate }
+                    );
+                },
+                onImportFile: (code, fallbackName) => {
+                    addModEntry(code, fallbackName, "file");
+                },
+            });
         });
 
         function getSelectedContext() {
@@ -698,70 +875,36 @@
             return { list, idx, mod: list[idx] };
         }
 
-        toggleLoadBtn.addEventListener("click", () => {
-            const { list, idx, mod } = getSelectedContext();
-            if (!mod) return;
-            list[idx].enabled = !list[idx].enabled;
-            loader.saveModsRegistry(list);
-            setStatus(
-                `${list[idx].enabled ? "Enabled" : "Disabled"} "${mod.name}". Click Apply (Reload) to apply.`,
-                false
-            );
-            renderList();
-        });
-
-        upBtn.addEventListener("click", () => {
-            const { list, idx } = getSelectedContext();
-            if (idx > 0) {
-                [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
-                loader.saveModsRegistry(list);
-                renderList();
-            }
-        });
-
-        downBtn.addEventListener("click", () => {
-            const { list, idx } = getSelectedContext();
-            if (idx >= 0 && idx < list.length - 1) {
-                [list[idx], list[idx + 1]] = [list[idx + 1], list[idx]];
-                loader.saveModsRegistry(list);
-                renderList();
-            }
-        });
-
-        removeBtn.addEventListener("click", () => {
-            const { list, idx, mod } = getSelectedContext();
-            if (!mod) return;
-            const updated = list.filter((m) => m.id !== mod.id);
-            loader.saveModsRegistry(updated);
-            selectedModId = updated[Math.min(idx, updated.length - 1)]?.id || null;
-            setStatus(`Removed "${mod.name}". Click Apply (Reload) to finish.`, false);
-            renderList();
-        });
-
-        adaptBtn.addEventListener("click", async () => {
-            const { mod } = getSelectedContext();
+        async function runAiAdaptForMod(mod, triggerBtn) {
             if (!mod) return;
             const runtime = getEffectiveRuntime(loader, mod);
+            const diagText =
+                runtime.diagnostics && runtime.diagnostics.length > 0
+                    ? runtime.diagnostics.map((d) => `[${d.level}] ${d.message}`).join("\n")
+                    : mod.versionMismatch
+                      ? `[warning] Version mismatch: built for PolyTrack ${mod.targetPolyVersion || "other"} (NovaTrack is ${loader.polyVersion || "0.6.1"}).`: "General NovaTrack 0.6.1 compatibility adaptation requested.";
+
+            const origLabel = triggerBtn ? triggerBtn.textContent : "AI Adapt";
+            if (triggerBtn) {
+                triggerBtn.disabled = true;
+                triggerBtn.textContent = "Adapting...";
+            }
             adaptBtn.disabled = true;
-            const origLabel = adaptBtn.textContent;
-            adaptBtn.textContent = "Adapting...";
-            setStatus(`Asking AI to adapt "${mod.name}" for NovaTrack...`, false);
+            setStatus(`Sending "${mod.name}" to AI Adapt...`, false);
+
             try {
-                const diagText = runtime.diagnostics.map((d) => `[${d.level}] ${d.message}`).join("\n");
-                const res = await fetch(ADAPT_MOD_ENDPOINT, {
+                const res = await fetch(ADAPT_ENDPOINT, {
                     method: "POST",
-                    mode: "cors",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         modName: mod.name,
                         code: mod.code,
-                        diagnostics: diagText || "Compatibility warning or missing target.",
+                        diagnostics: diagText,
                     }),
                 });
-                const rawText = await res.text();
                 let data = null;
                 try {
-                    data = rawText ? JSON.parse(rawText) : null;
+                    data = await res.json();
                 } catch {}
                 if (!res.ok) {
                     const serverErr = data?.error || "";
@@ -782,8 +925,8 @@
                 }
                 const cleanedCode = String(data?.adaptedCode || "")
                     .trim()
-                    .replace(/^```(?:js|javascript|mjs|ts|json)?\s*\r?\n/i, "")
-                    .replace(/\r?\n?```\s*$/, "")
+                    .replace(/^\`\`\`(?:js|javascript|mjs|ts|json)?\s*\r?\n/i, "")
+                    .replace(/\r?\n?\`\`\`\s*$/, "")
                     .trim();
                 if (!cleanedCode) {
                     throw new Error("AI Adapt validation failed: adapted code was empty.");
@@ -791,7 +934,7 @@
                 const sanitizeClientSummary = (rawSum) => {
                     const fallback = "Adapted mod for NovaTrack's PolyMod compatibility shim.";
                     if (typeof rawSum !== "string") return fallback;
-                    const s = rawSum.replace(/```[\s\S]*?```/g, "").replace(/```[^\n]*/g, "").trim();
+                    const s = rawSum.replace(/\`\`\`[\s\S]*?\`\`\`/g, "").replace(/\`\`\`[^\n]*/g, "").trim();
                     if (!s || /^\s*[\{\[]/.test(s) || /"adaptedCode"\s*:/.test(s) || /"changesSummary"\s*:/.test(s)) {
                         try {
                             const parsedObj = JSON.parse(s);
@@ -828,33 +971,101 @@
                 };
                 statusLine.classList.add("hidden");
                 showAiAdaptConfirm(mod, cleanedData, (adaptedCode) => {
-                    const updated = loader.getModsRegistry();
-                    const i = updated.findIndex((m) => m.id === mod.id);
-                    if (i >= 0) {
-                        const targetVer = loader.polyVersion || "0.6.1";
-                        updated[i] = {
-                            ...updated[i],
-                            code: adaptedCode,
-                            adapted: true,
-                            adaptedFor: targetVer,
-                            versionMismatch: false,
-                            targetPolyVersion: targetVer,
-                            enabled: true,
-                        };
-                        loader.saveModsRegistry(updated);
-                        if (typeof loader.clearModRuntime === "function") {
-                            loader.clearModRuntime(mod.id);
+                    if (typeof loader.saveAdaptedMod === "function") {
+                        loader.saveAdaptedMod(mod, adaptedCode);
+                        loader.setModLoaded(mod.id, true);
+                    } else {
+                        const updated = loader.getModsRegistry();
+                        const i = updated.findIndex((m) => m.id === mod.id);
+                        if (i >= 0) {
+                            const targetVer = loader.polyVersion || "0.6.1";
+                            updated[i] = {
+                                ...updated[i],
+                                code: adaptedCode,
+                                adaptedCode,
+                                adapted: true,
+                                adaptedFor: targetVer,
+                                versionMismatch: false,
+                                targetPolyVersion: targetVer,
+                                enabled: true,
+                            };
+                            loader.saveModsRegistry(updated);
                         }
-                        setStatus(`Saved AI-adapted "${mod.name}". Click Apply (Reload) to run it.`, false);
-                        renderList();
                     }
+                    setStatus(`Saved AI-adapted "${mod.name}". Click Apply (Reload) to run the adapted code.`, false);
+                    renderColumns();
                 });
             } catch (err) {
                 setStatus(err?.message || "AI Adapt request failed.", true);
             } finally {
-                adaptBtn.disabled = false;
-                adaptBtn.textContent = origLabel;
+                if (triggerBtn) {
+                    triggerBtn.disabled = false;
+                    triggerBtn.textContent = origLabel;
+                }
+                syncActionBar();
             }
+        }
+
+        toggleLoadBtn.addEventListener("click", () => {
+            const { list, idx, mod } = getSelectedContext();
+            if (!mod) return;
+            list[idx].enabled = !list[idx].enabled;
+            loader.saveModsRegistry(list);
+            setStatus(
+                `Moved "${mod.name}" to ${list[idx].enabled ? "Loaded" : "Available"}. Click Apply (Reload) to apply.`,
+                false
+            );
+            renderColumns();
+        });
+
+        upBtn.addEventListener("click", () => {
+            const { list, idx, mod } = getSelectedContext();
+            if (!mod || !mod.enabled) return;
+            let prevIdx = -1;
+            for (let i = idx - 1; i >= 0; i--) {
+                if (list[i].enabled) {
+                    prevIdx = i;
+                    break;
+                }
+            }
+            if (prevIdx >= 0) {
+                [list[prevIdx], list[idx]] = [list[idx], list[prevIdx]];
+                loader.saveModsRegistry(list);
+                renderColumns();
+            }
+        });
+
+        downBtn.addEventListener("click", () => {
+            const { list, idx, mod } = getSelectedContext();
+            if (!mod || !mod.enabled) return;
+            let nextIdx = -1;
+            for (let i = idx + 1; i < list.length; i++) {
+                if (list[i].enabled) {
+                    nextIdx = i;
+                    break;
+                }
+            }
+            if (nextIdx >= 0) {
+                [list[idx], list[nextIdx]] = [list[nextIdx], list[idx]];
+                loader.saveModsRegistry(list);
+                renderColumns();
+            }
+        });
+
+        removeBtn.addEventListener("click", () => {
+            const { mod } = getSelectedContext();
+            if (!mod) return;
+            loader.removeMod(mod.id);
+            expandedIds.delete(mod.id);
+            const remaining = loader.getModsRegistry();
+            selectedModId = remaining[0]?.id || null;
+            setStatus(`Removed "${mod.name}". Click Apply (Reload) to apply.`, false);
+            renderColumns();
+        });
+
+        adaptBtn.addEventListener("click", () => {
+            const { mod } = getSelectedContext();
+            if (mod) runAiAdaptForMod(mod, adaptBtn);
         });
 
         function syncActionBar() {
@@ -862,44 +1073,168 @@
             const hasSel = Boolean(mod);
             toggleLoadBtn.disabled = !hasSel;
             removeBtn.disabled = !hasSel;
-            upBtn.disabled = !hasSel || idx <= 0;
-            downBtn.disabled = !hasSel || idx >= list.length - 1;
+            adaptBtn.disabled = !hasSel;
 
             if (!mod) {
-                toggleLoadBtn.textContent = "Load / Unload";
-                adaptBtn.classList.add("hidden");
-                infoStrip.classList.add("hidden");
+                toggleLoadBtn.textContent = "Load";
+                upBtn.disabled = true;
+                downBtn.disabled = true;
                 return;
             }
 
-            const runtime = getEffectiveRuntime(loader, mod);
-            const badge = getStatusBadge(mod, runtime);
             toggleLoadBtn.textContent = mod.enabled ? "Unload" : "Load";
-            adaptBtn.classList.toggle("hidden", !badge.needsAdapt);
-
-            infoStrip.innerHTML = "";
-            infoStrip.classList.remove("hidden");
-
-            const metaLine = document.createElement("div");
-            metaLine.className = "nt-pml-info-meta";
-            const srcLabel = mod.sourceUrl ? mod.sourceUrl : "Local .js file";
-            const mx = runtime?.mixins;
-            const mxSuffix =
-                mx && mx.registered > 0
-                    ? ` • Mixins: ${mx.matched} matched, ${mx.missed} missed`
-                    : "";
-            metaLine.textContent = `${mod.name} v${mod.version} by ${mod.author} • ${srcLabel}${mxSuffix}`;
-            infoStrip.appendChild(metaLine);
-
-            if (runtime.diagnostics && runtime.diagnostics.length > 0) {
-                const diagLine = document.createElement("div");
-                diagLine.className = "nt-pml-info-diag";
-                diagLine.textContent = runtime.diagnostics.map((d) => d.message).join(" • ");
-                infoStrip.appendChild(diagLine);
+            if (mod.enabled) {
+                const enabledIndices = list
+                    .map((m, i) => (m.enabled ? i : -1))
+                    .filter((i) => i >= 0);
+                const posInLoaded = enabledIndices.indexOf(idx);
+                upBtn.disabled = posInLoaded <= 0;
+                downBtn.disabled = posInLoaded < 0 || posInLoaded >= enabledIndices.length - 1;
+            } else {
+                upBtn.disabled = true;
+                downBtn.disabled = true;
             }
         }
 
-        function renderList() {
+        function createModCard(mod, loadedOrderNum) {
+            const runtime = getEffectiveRuntime(loader, mod);
+            const badge = getStatusBadge(mod, runtime);
+            const isSelected = mod.id === selectedModId;
+            const isExpanded = expandedIds.has(mod.id);
+
+            const card = document.createElement("div");
+            card.className =
+                "nt-mod-card" +
+                (isSelected ? " selected" : "") +
+                (mod.enabled ? " is-loaded" : " is-available");
+
+            const topRow = document.createElement("div");
+            topRow.className = "nt-mod-card-top";
+
+            const iconBox = document.createElement("div");
+            iconBox.className = "nt-mod-card-icon";
+            const monogram = getModMonogram(mod.name);
+            if (mod.iconSrc) {
+                const img = document.createElement("img");
+                img.src = mod.iconSrc;
+                img.alt = "";
+                img.onerror = () => {
+                    img.remove();
+                    iconBox.textContent = monogram;
+                };
+                iconBox.appendChild(img);
+            } else {
+                iconBox.textContent = monogram;
+            }
+
+            const mainInfo = document.createElement("div");
+            mainInfo.className = "nt-mod-card-info";
+
+            const nameRow = document.createElement("div");
+            nameRow.className = "nt-mod-card-name-row";
+            if (loadedOrderNum != null) {
+                const orderTag = document.createElement("span");
+                orderTag.className = "nt-pml-order";
+                orderTag.textContent = `#${loadedOrderNum}`;
+                nameRow.appendChild(orderTag);
+            }
+            const nameEl = document.createElement("span");
+            nameEl.className = "nt-mod-card-name";
+            nameEl.textContent = mod.name;
+            const verEl = document.createElement("span");
+            verEl.className = "nt-mod-card-ver";
+            verEl.textContent = `v${mod.version}`;
+            nameRow.appendChild(nameEl);
+            nameRow.appendChild(verEl);
+
+            const subRow = document.createElement("div");
+            subRow.className = "nt-mod-card-sub";
+            const authorEl = document.createElement("span");
+            authorEl.className = "nt-mod-card-author";
+            authorEl.textContent = `by ${mod.author || "Unknown"}`;
+            const badgeEl = document.createElement("span");
+            if (mod.enabled) {
+                badgeEl.className = `nt-mod-badge ${badge.cls}`;
+                badgeEl.textContent = badge.text;
+            } else {
+                badgeEl.className = "nt-mod-badge disabled";
+                badgeEl.textContent = mod.adapted ? "Adapted" : "Available";
+            }
+            subRow.appendChild(authorEl);
+            subRow.appendChild(badgeEl);
+
+            mainInfo.appendChild(nameRow);
+            mainInfo.appendChild(subRow);
+
+            const infoBtn = document.createElement("button");
+            infoBtn.type = "button";
+            infoBtn.className = "button nt-mod-card-info-btn" + (isExpanded ? " active" : "");
+            infoBtn.textContent = "?";
+            infoBtn.title = "Show mod details, diagnostics & AI Adapt";
+            infoBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                selectedModId = mod.id;
+                if (expandedIds.has(mod.id)) expandedIds.delete(mod.id);
+                else expandedIds.add(mod.id);
+                renderColumns();
+            });
+
+            topRow.appendChild(iconBox);
+            topRow.appendChild(mainInfo);
+            topRow.appendChild(infoBtn);
+            card.appendChild(topRow);
+
+            if (isExpanded) {
+                const details = document.createElement("div");
+                details.className = "nt-mod-card-details";
+
+                const metaLine = document.createElement("div");
+                metaLine.className = "nt-mod-detail-meta";
+                const srcLabel = mod.sourceUrl ? mod.sourceUrl : "Local .js file";
+                const mx = runtime?.mixins;
+                const mxPart =
+                    mx && mx.registered > 0 ? ` • Mixins: ${mx.matched} matched, ${mx.missed} missed` : "";
+                const adaptPart = mod.adapted ? ` • Adapted for ${mod.adaptedFor || "0.6.1"}` : "";
+                metaLine.textContent = `${srcLabel}${adaptPart}${mxPart}`;
+                details.appendChild(metaLine);
+
+                if (runtime.diagnostics && runtime.diagnostics.length > 0) {
+                    const diagList = document.createElement("div");
+                    diagList.className = "nt-mod-detail-diags";
+                    for (const d of runtime.diagnostics) {
+                        const item = document.createElement("div");
+                        item.className = `nt-mod-detail-diag ${d.level}`;
+                        item.textContent = d.message;
+                        diagList.appendChild(item);
+                    }
+                    details.appendChild(diagList);
+                }
+
+                const detailActions = document.createElement("div");
+                detailActions.className = "nt-mod-detail-actions";
+                const inlineAdaptBtn = document.createElement("button");
+                inlineAdaptBtn.type = "button";
+                inlineAdaptBtn.className = "button nt-mods-small-btn nt-mods-adapt-btn";
+                inlineAdaptBtn.textContent = mod.adapted ? "Re-run AI Adapt" : "AI Adapt";
+                inlineAdaptBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    runAiAdaptForMod(mod, inlineAdaptBtn);
+                });
+                detailActions.appendChild(inlineAdaptBtn);
+                details.appendChild(detailActions);
+
+                card.appendChild(details);
+            }
+
+            card.addEventListener("click", () => {
+                selectedModId = mod.id;
+                renderColumns();
+            });
+
+            return card;
+        }
+
+        function renderColumns() {
             const list = loader.getModsRegistry();
             if (list.length > 0 && !list.some((m) => m.id === selectedModId)) {
                 selectedModId = list[0].id;
@@ -907,57 +1242,31 @@
                 selectedModId = null;
             }
 
-            listEl.innerHTML = "";
-            if (list.length === 0) {
+            const availableMods = list.filter((m) => !m.enabled);
+            const loadedMods = list.filter((m) => m.enabled);
+
+            availCount.textContent = String(availableMods.length);
+            loadedCount.textContent = String(loadedMods.length);
+
+            availList.innerHTML = "";
+            if (availableMods.length === 0) {
                 const empty = document.createElement("div");
                 empty.className = "nt-mods-empty";
-                empty.textContent = 'No mods installed. Click "+ Add" to import a PolyModLoader base URL or local .js file.';
-                listEl.appendChild(empty);
-                syncActionBar();
-                return;
+                empty.textContent = 'No unloaded mods. Click "+ Add" to import a mod.';
+                availList.appendChild(empty);
+            } else {
+                availableMods.forEach((mod) => availList.appendChild(createModCard(mod, null)));
             }
 
-            list.forEach((mod, idx) => {
-                const runtime = getEffectiveRuntime(loader, mod);
-                const badge = getStatusBadge(mod, runtime);
-                const isSelected = mod.id === selectedModId;
-
-                const row = document.createElement("button");
-                row.type = "button";
-                row.className =
-                    "nt-pml-row" +
-                    (isSelected ? " selected" : "") +
-                    (mod.enabled ? "" : " is-disabled");
-
-                const left = document.createElement("div");
-                left.className = "nt-pml-row-left";
-                const order = document.createElement("span");
-                order.className = "nt-pml-order";
-                order.textContent = `#${idx + 1}`;
-                const nameEl = document.createElement("span");
-                nameEl.className = "nt-pml-row-name";
-                nameEl.textContent = mod.name;
-                const verEl = document.createElement("span");
-                verEl.className = "nt-pml-row-ver";
-                verEl.textContent = `v${mod.version}`;
-                left.appendChild(order);
-                left.appendChild(nameEl);
-                left.appendChild(verEl);
-
-                const badgeEl = document.createElement("span");
-                badgeEl.className = `nt-mod-badge ${badge.cls}`;
-                badgeEl.textContent = badge.text;
-
-                row.appendChild(left);
-                row.appendChild(badgeEl);
-
-                row.addEventListener("click", () => {
-                    selectedModId = mod.id;
-                    renderList();
-                });
-
-                listEl.appendChild(row);
-            });
+            loadedList.innerHTML = "";
+            if (loadedMods.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "nt-mods-empty";
+                empty.textContent = 'No active mods yet. Select a mod and click "Load".';
+                loadedList.appendChild(empty);
+            } else {
+                loadedMods.forEach((mod, i) => loadedList.appendChild(createModCard(mod, i + 1)));
+            }
 
             syncActionBar();
         }
@@ -973,17 +1282,21 @@
 
         function onEsc(e) {
             if (e.key === "Escape") {
+                if (document.getElementById("nt-add-mod-overlay") || document.getElementById("nt-adapt-confirm-overlay")) {
+                    return;
+                }
                 e.preventDefault();
                 close();
             }
         }
         document.addEventListener("keydown", onEsc);
         closeBtn.addEventListener("click", close);
+        backBtn.addEventListener("click", close);
         overlay.addEventListener("mousedown", (e) => {
             if (e.target === overlay) close();
         });
 
-        renderList();
+        renderColumns();
     }
 
     function syncModsButtonSpawn(container, modsBtn) {
