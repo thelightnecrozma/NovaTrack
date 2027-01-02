@@ -407,7 +407,15 @@
         }
 
         // --- Settings API ---
-        registerSettingCategory(_name) {}
+        registerSettingCategory(name) {
+            const label = String(name || "").trim();
+            if (!label) return;
+            this._currentSettingCategory = label;
+            if (!this.settingCategories) this.settingCategories = [];
+            if (!this.settingCategories.includes(label)) {
+                this.settingCategories.push(label);
+            }
+        }
 
         registerSetting(label, settingId, type = SettingType.BOOL, defaultVal = false, extra = {}) {
             if (!settingId) return;
@@ -416,14 +424,22 @@
                 saveJson(MOD_SETTINGS_KEY, this.settingValues);
             }
             const existingIdx = this.registeredSettings.findIndex((s) => s.id === settingId);
+            const isOptionsArray = Array.isArray(extra);
+            const optionsList = isOptionsArray
+                ? extra
+                : Array.isArray(extra?.options)
+                  ? extra.options
+                  : null;
             const entry = {
                 id: settingId,
                 label: label || settingId,
+                category: this._currentSettingCategory || "",
                 type,
                 defaultVal,
-                min: extra?.min ?? 0,
-                max: extra?.max ?? 100,
-                step: extra?.step ?? 1,
+                min: !isOptionsArray && extra?.min != null ? extra.min : 0,
+                max: !isOptionsArray && extra?.max != null ? extra.max : 100,
+                step: !isOptionsArray && extra?.step != null ? extra.step : 1,
+                options: optionsList,
                 modId: this._currentModId,
             };
             if (existingIdx >= 0) this.registeredSettings[existingIdx] = entry;
@@ -432,7 +448,11 @@
         }
 
         getSetting(settingId) {
-            return this.settingValues[settingId];
+            if (settingId in this.settingValues) {
+                return this.settingValues[settingId];
+            }
+            const reg = this.registeredSettings.find((s) => s.id === settingId);
+            return reg ? reg.defaultVal : undefined;
         }
 
         setSetting(settingId, value) {
@@ -441,6 +461,31 @@
             window.dispatchEvent(
                 new CustomEvent("nt-mod-setting-changed", { detail: { id: settingId, value } })
             );
+        }
+
+        _applyReplaceBetween(source, tokenStart, tokenEnd, replacement) {
+            if (typeof source !== "string" || typeof tokenStart !== "string" || !tokenStart) {
+                return { matched: false, code: source };
+            }
+            const rep = typeof replacement === "string" ? replacement : "";
+            const startIdx = source.indexOf(tokenStart);
+            if (startIdx < 0) return { matched: false, code: source };
+
+            // Edge case: when tokenStart === tokenEnd (e.g. "Math.trunc(t)"), replace that single occurrence cleanly.
+            if (tokenEnd == null || tokenEnd === "" || tokenStart === tokenEnd) {
+                return {
+                    matched: true,
+                    code: source.slice(0, startIdx) + rep + source.slice(startIdx + tokenStart.length),
+                };
+            }
+
+            const endStr = String(tokenEnd);
+            const endIdx = source.indexOf(endStr, startIdx + tokenStart.length);
+            if (endIdx < 0) return { matched: false, code: source };
+            return {
+                matched: true,
+                code: source.slice(0, startIdx) + rep + source.slice(endIdx + endStr.length),
+            };
         }
 
         // --- Keybinds API ---
@@ -644,6 +689,26 @@
             if (typeof mixinArg === "function" && rest && rest.length === 0 && resolveTargetPath(targetLabel)) {
                 return this._applySafeMixin(targetLabel, MixinType.TAIL, [], mixinArg, null);
             }
+            if (/\bWe\.prototype(?:\.update)?\b/i.test(targetLabel) || /\bSpeedometer\.prototype(?:\.update)?\b/i.test(targetLabel)) {
+                console.warn(
+                    `[NovaTrack Mods] Speedometer mixin target "${targetLabel}" did not match on window. ` +
+                    `NovaTrack 0.6.1 uses module-scoped "Speedometer.prototype.update" (not 0.6.2's "We.prototype.update") and already supports SpeedometerDecimalPlaces.`
+                );
+                this._recordMixin(
+                    this._currentModId,
+                    methodName,
+                    targetLabel,
+                    "PML",
+                    false,
+                    '0.6.1 uses module-scoped "Speedometer.prototype.update" (not 0.6.2 "We.prototype.update")'
+                );
+                this._recordDiag(
+                    this._currentModId,
+                    "warning",
+                    `Warning: target not matched (${methodName} on "${targetLabel}") — NovaTrack 0.6.1 uses module-scoped Speedometer.prototype.update (try AI Adapt).`
+                );
+                return false;
+            }
             this._recordMixin(this._currentModId, methodName, targetLabel, "PML", false, "target not found on window");
             this._recordDiag(
                 this._currentModId,
@@ -653,7 +718,7 @@
             return false;
         }
 
-        _applySafeMixin(path, rawMixinType, _accessors, func, _extra) {
+        _applySafeMixin(path, rawMixinType, _accessors, func, extra) {
             const pathStr = String(path || "");
             if (/physics|wasm|simworker|PATCH_I32|PATCH_F32/i.test(pathStr)) {
                 this._recordMixin(this._currentModId, "mixin", pathStr, "BLOCKED", false, "WASM/physics target");
@@ -670,6 +735,12 @@
 
             const resolved = resolveTargetPath(pathStr);
             if (!resolved) {
+                if (/\bWe\.prototype(?:\.update)?\b/i.test(pathStr) || /\bSpeedometer\.prototype(?:\.update)?\b/i.test(pathStr)) {
+                    console.warn(
+                        `[NovaTrack Mods] Speedometer mixin target "${pathStr}" (${mixinName}) missed: ` +
+                        `NovaTrack 0.6.1 uses module-scoped "Speedometer.prototype.update" instead of 0.6.2's "We.prototype.update".`
+                    );
+                }
                 this._recordMixin(this._currentModId, "mixin", pathStr, mixinName, false, "not found on window (closed bundle)");
                 this._recordDiag(
                     this._currentModId,
@@ -677,6 +748,24 @@
                     `Warning: target not matched ("${pathStr}" via ${mixinName})`
                 );
                 return false;
+            }
+
+            if (mixinType === MixinType.REPLACEBETWEEN && extra && typeof extra === "object") {
+                const tokenStart = extra.tokenStart ?? extra.start ?? _accessors;
+                const tokenEnd = extra.tokenEnd ?? extra.end ?? tokenStart;
+                const replacement = typeof func === "string" ? func : extra.replacement ?? "";
+                const origSrc = Function.prototype.toString.call(resolved.original);
+                const patched = this._applyReplaceBetween(origSrc, tokenStart, tokenEnd, replacement);
+                if (patched.matched) {
+                    try {
+                        const rebuilt = new Function(`return (${patched.code});`)();
+                        if (typeof rebuilt === "function") {
+                            resolved.parent[resolved.key] = rebuilt;
+                            this._recordMixin(this._currentModId, "mixin", pathStr, "REPLACEBETWEEN", true, "patched");
+                            return true;
+                        }
+                    } catch {}
+                }
             }
 
             if (typeof func !== "function") {
@@ -1055,6 +1144,28 @@
                     wrap.appendChild(slider);
                     wrap.appendChild(readout);
                     row.appendChild(wrap);
+                } else if (s.type === SettingType.CUSTOM && Array.isArray(s.options) && s.options.length > 0) {
+                    const wrap = document.createElement("div");
+                    wrap.className = "button-wrapper nt-perf-btn-wrapper";
+                    const cur = this.getSetting(s.id) ?? s.defaultVal;
+                    const btns = [];
+                    for (const opt of s.options) {
+                        const optVal = opt && typeof opt === "object" ? opt.value : opt;
+                        const optLabel = opt && typeof opt === "object" ? opt.title ?? opt.label ?? String(optVal) : String(opt);
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "button nt-perf-btn" + (String(cur) === String(optVal) ? " selected" : "");
+                        btn.textContent = optLabel;
+                        btn.addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            this.setSetting(s.id, optVal);
+                            btns.forEach((b) => b.classList.remove("selected"));
+                            btn.classList.add("selected");
+                        });
+                        btns.push(btn);
+                        wrap.appendChild(btn);
+                    }
+                    row.appendChild(wrap);
                 } else {
                     const wrap = document.createElement("div");
                     wrap.className = "button-wrapper nt-perf-btn-wrapper";
@@ -1094,6 +1205,12 @@
     window.MixinType = MixinType;
     window.SettingType = SettingType;
     window.polyModLoader = loader;
+    window.ActivePolyModLoader = loader;
+    globalThis.PolyMod = PolyMod;
+    globalThis.MixinType = MixinType;
+    globalThis.SettingType = SettingType;
+    globalThis.polyModLoader = loader;
+    globalThis.ActivePolyModLoader = loader;
 
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", () => loader.loadEnabledMods());

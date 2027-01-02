@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.9",
+            version: "v1.5.10",
             latest: true,
+            items: [
+                "Exposed globalThis.ActivePolyModLoader with persisted registerSettingCategory, registerSetting (including SettingType.CUSTOM option buttons), and getSetting(id) default fallbacks for PolyModLoader UI mods.",
+                "Fixed MixinType.REPLACEBETWEEN when tokenStart === tokenEnd (e.g. 'Math.trunc(t)') so single-token replacements match cleanly.",
+                "Added NovaTrack 0.6.1 speedometer mixin diagnostics (documenting module-scoped Speedometer.prototype.update vs 0.6.2's We.prototype.update) and updated the AI Adapt Worker prompt accordingly.",
+            ],
+        },
+        {
+            version: "v1.5.9",
+            latest: false,
             items: [
                 "Fixed adapted-mod persistence on reload by storing adaptedCode, adaptedFor, and cleared warnings in dedicated localStorage (keyed by mod ID/URL) so the loader always executes saved adapted code directly instead of re-fetching remote code.",
                 "Added clear console logging ('Loading <name> from ADAPTED code' vs 'from REMOTE code') to verify which code path ran on startup.",
