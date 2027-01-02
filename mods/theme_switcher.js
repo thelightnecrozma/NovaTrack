@@ -502,8 +502,16 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.11",
+            version: "v1.5.12",
             latest: true,
+            items: [
+                "Normalized all Settings menu row labels to share identical font-family, font-size, font-weight, and color (disabling iOS text-size-adjust inflation) while keeping section headers distinct.",
+                "Added per-mod runtime error guards around MutationObserver, requestAnimationFrame, setInterval, and setTimeout callbacks so null-DOM TypeErrors in adapted mods log a single warning instead of spamming or crashing PolyTrack's error screen.",
+            ],
+        },
+        {
+            version: "v1.5.11",
+            latest: false,
             items: [
                 "Fixed 'Can't find variable: ADAPT_ENDPOINT' ReferenceError when clicking AI Adapt or Re-run AI Adapt in the Mods Manager.",
                 "Added a Node-guarded MutationObserver wrapper for loaded/adapted mods and updated the AI Adapt prompt so unmounted HUD targets during init never throw 'MutationObserver.observe must be an instance of Node'.",

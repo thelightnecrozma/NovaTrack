@@ -630,6 +630,8 @@ body {
    ========================================================= */
 .settings-menu-ui {
     box-shadow: 0 14px 40px var(--nt-shadow);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 .settings-menu-ui h2 {
@@ -640,6 +642,19 @@ body {
 .settings-menu-ui h3 {
     color: var(--nt-accent-text) !important;
     border-bottom-color: var(--nt-accent-border) !important;
+}
+
+.settings-menu-ui > .container > .setting > p,
+.settings-menu-ui > .container > .setting > label {
+    font-family: ForcedSquare, Arial, sans-serif !important;
+    font-size: 26px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    line-height: 1.25 !important;
+    color: var(--nt-text) !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+    -webkit-font-smoothing: antialiased;
 }
 
 .settings-menu-ui .button.selected,

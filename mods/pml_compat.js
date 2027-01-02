@@ -900,9 +900,38 @@
                 transformed += `\nreturn typeof ${targetVar} !== 'undefined' ? ${targetVar} : null;`;
             }
 
+            const loader = this;
+            const modId = mod.id;
+            const modLabel = mod.name || mod.id || "Custom Mod";
+            const loggedRuntimeErrors = new Set();
+
+            const reportGuardedError = (sourceLabel, err) => {
+                const msg = err?.message || String(err);
+                const key = `${sourceLabel}:${msg}`;
+                if (loggedRuntimeErrors.has(key)) return;
+                loggedRuntimeErrors.add(key);
+                console.warn(`[NovaTrack Mods] Guarded runtime error in "${modLabel}" (${sourceLabel}): ${msg}`);
+                loader._recordDiag(modId, "warning", `Guarded runtime error (${sourceLabel}): ${msg}`);
+            };
+
+            const guardCallback = (fn, sourceLabel) => {
+                if (typeof fn !== "function") return fn;
+                return function (...args) {
+                    try {
+                        return fn.apply(this, args);
+                    } catch (err) {
+                        reportGuardedError(sourceLabel, err);
+                        return undefined;
+                    }
+                };
+            };
+
             const NativeMO = typeof MutationObserver === "function" ? MutationObserver : null;
             const SafeMutationObserver = NativeMO
                 ? class SafeMutationObserver extends NativeMO {
+                      constructor(cb) {
+                          super(guardCallback(cb, "MutationObserver"));
+                      }
                       observe(target, options) {
                           if (typeof Node !== "undefined" && target instanceof Node) {
                               return super.observe(target, options);
@@ -928,15 +957,42 @@
                   }
                 : undefined;
 
+            const safeRAF =
+                typeof requestAnimationFrame === "function"
+                    ? (cb) => requestAnimationFrame(guardCallback(cb, "requestAnimationFrame"))
+                    : undefined;
+            const safeSetInterval =
+                typeof setInterval === "function"
+                    ? (cb, ms, ...args) =>
+                          setInterval(typeof cb === "function" ? guardCallback(cb, "setInterval") : cb, ms, ...args)
+                    : undefined;
+            const safeSetTimeout =
+                typeof setTimeout === "function"
+                    ? (cb, ms, ...args) =>
+                          setTimeout(typeof cb === "function" ? guardCallback(cb, "setTimeout") : cb, ms, ...args)
+                    : undefined;
+
             const factory = new Function(
                 "PolyMod",
                 "MixinType",
                 "SettingType",
                 "polyModLoader",
                 "MutationObserver",
+                "requestAnimationFrame",
+                "setInterval",
+                "setTimeout",
                 `"use strict";\nreturn (function () {\n${transformed}\n})();`
             );
-            const result = factory(PolyMod, MixinType, SettingType, this, SafeMutationObserver);
+            const result = factory(
+                PolyMod,
+                MixinType,
+                SettingType,
+                this,
+                SafeMutationObserver,
+                safeRAF,
+                safeSetInterval,
+                safeSetTimeout
+            );
             if (typeof result === "function") return new result();
             if (result && typeof result === "object") return result;
             return null;
