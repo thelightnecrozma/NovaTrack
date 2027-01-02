@@ -502,8 +502,16 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.13",
+            version: "v1.5.14",
             latest: true,
+            items: [
+                "Removed the 'Safe Mode' and 'Clear All' buttons from the Mods Manager bottom action bar for a cleaner, more spacious iPad-friendly layout.",
+                "Added the full mod CDN / install link (with word-wrapping, scrolling, and a 'Copy Link' button that confirms 'Copied!') to each mod's '?' info drawer, with a 'Local / No install URL' fallback for local uploads.",
+            ],
+        },
+        {
+            version: "v1.5.13",
+            latest: false,
             items: [
                 "Added a 'Copy Error' button (with 'Copied!' feedback) next to 'Close' on the unexpected error overlay and deduplicated repeated errors with occurrence counts like '(x21)'.",
                 "Unified all Settings row labels (toggles, sliders, and keybinds) with consistent font-family, font-size, font-weight, font-synthesis: none, and iOS text-size-adjust locking while keeping section headers distinct.",

@@ -754,28 +754,6 @@
         const rightActions = document.createElement("div");
         rightActions.className = "nt-mods-footer-right";
 
-        const safeBtn = document.createElement("button");
-        safeBtn.type = "button";
-        safeBtn.className = "button nt-mods-small-btn";
-        safeBtn.textContent = loader.safeMode ? "Exit Safe Mode" : "Safe Mode";
-        safeBtn.addEventListener("click", () => {
-            const url = new URL(window.location.href);
-            if (loader.safeMode) url.searchParams.delete("safemode");
-            else url.searchParams.set("safemode", "1");
-            window.location.href = url.toString();
-        });
-
-        const clearBtn = document.createElement("button");
-        clearBtn.type = "button";
-        clearBtn.className = "button nt-mods-small-btn nt-mods-danger";
-        clearBtn.textContent = "Clear All";
-        clearBtn.addEventListener("click", () => {
-            if (!window.confirm("Remove all installed mods and reload?")) return;
-            if (typeof loader.clearAllAdaptedMods === "function") loader.clearAllAdaptedMods();
-            loader.saveModsRegistry([]);
-            window.location.reload();
-        });
-
         const applyBtn = document.createElement("button");
         applyBtn.type = "button";
         applyBtn.className = "button nt-mods-primary";
@@ -786,8 +764,6 @@
             window.location.href = url.toString();
         });
 
-        rightActions.appendChild(safeBtn);
-        rightActions.appendChild(clearBtn);
         rightActions.appendChild(applyBtn);
 
         footer.appendChild(leftActions);
@@ -1188,15 +1164,70 @@
                 const details = document.createElement("div");
                 details.className = "nt-mod-card-details";
 
-                const metaLine = document.createElement("div");
-                metaLine.className = "nt-mod-detail-meta";
-                const srcLabel = mod.sourceUrl ? mod.sourceUrl : "Local .js file";
+                const installUrl = String(mod.sourceUrl || mod.entryUrl || "").trim();
+                const linkRow = document.createElement("div");
+                linkRow.className = "nt-mod-detail-link-row";
+
+                const linkHeader = document.createElement("div");
+                linkHeader.className = "nt-mod-detail-link-head";
+                const linkLabel = document.createElement("span");
+                linkLabel.className = "nt-mod-detail-link-label";
+                linkLabel.textContent = "Install Link:";
+                linkHeader.appendChild(linkLabel);
+
+                if (installUrl) {
+                    const copyBtn = document.createElement("button");
+                    copyBtn.type = "button";
+                    copyBtn.className = "button nt-mod-copy-link-btn";
+                    copyBtn.textContent = "Copy Link";
+                    copyBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        const done = () => {
+                            copyBtn.textContent = "Copied!";
+                            setTimeout(() => {
+                                copyBtn.textContent = "Copy Link";
+                            }, 1800);
+                        };
+                        const fallbackCopy = () => {
+                            const ta = document.createElement("textarea");
+                            ta.value = installUrl;
+                            ta.style.position = "fixed";
+                            ta.style.opacity = "0";
+                            document.body.appendChild(ta);
+                            ta.focus();
+                            ta.select();
+                            try {
+                                document.execCommand("copy");
+                            } catch {}
+                            document.body.removeChild(ta);
+                            done();
+                        };
+                        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                            navigator.clipboard.writeText(installUrl).then(done).catch(fallbackCopy);
+                        } else {
+                            fallbackCopy();
+                        }
+                    });
+                    linkHeader.appendChild(copyBtn);
+                }
+                linkRow.appendChild(linkHeader);
+
+                const urlBox = document.createElement("div");
+                urlBox.className = "nt-mod-detail-url" + (installUrl ? "" : " is-local");
+                urlBox.textContent = installUrl || "Local / No install URL";
+                linkRow.appendChild(urlBox);
+                details.appendChild(linkRow);
+
                 const mx = runtime?.mixins;
-                const mxPart =
-                    mx && mx.registered > 0 ? ` • Mixins: ${mx.matched} matched, ${mx.missed} missed` : "";
-                const adaptPart = mod.adapted ? ` • Adapted for ${mod.adaptedFor || "0.6.1"}` : "";
-                metaLine.textContent = `${srcLabel}${adaptPart}${mxPart}`;
-                details.appendChild(metaLine);
+                const metaParts = [];
+                if (mod.adapted) metaParts.push(`Adapted for ${mod.adaptedFor || "0.6.1"}`);
+                if (mx && mx.registered > 0) metaParts.push(`Mixins: ${mx.matched} matched, ${mx.missed} missed`);
+                if (metaParts.length > 0) {
+                    const metaLine = document.createElement("div");
+                    metaLine.className = "nt-mod-detail-meta";
+                    metaLine.textContent = metaParts.join(" • ");
+                    details.appendChild(metaLine);
+                }
 
                 if (runtime.diagnostics && runtime.diagnostics.length > 0) {
                     const diagList = document.createElement("div");

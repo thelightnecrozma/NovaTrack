@@ -2806,6 +2806,55 @@ input[type="text"]:focus-visible,
     gap: 8px;
 }
 
+.nt-mod-detail-link-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nt-mod-detail-link-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.nt-mod-detail-link-label {
+    font-size: 14px;
+    color: var(--nt-accent-text);
+    font-style: normal;
+}
+
+.nt-mod-copy-link-btn {
+    min-height: 34px;
+    padding: 4px 12px !important;
+    font-size: 15px !important;
+    white-space: nowrap;
+}
+
+.nt-mod-detail-url {
+    font-family: monospace;
+    font-size: 13px;
+    font-style: normal;
+    line-height: 1.35;
+    color: var(--nt-text);
+    background-color: var(--nt-bg);
+    border: 1px solid var(--nt-subtle-border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-height: 76px;
+    overflow-y: auto;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.nt-mod-detail-url.is-local {
+    font-family: inherit;
+    opacity: 0.78;
+}
+
 .nt-mod-detail-meta {
     font-size: 15px;
     color: var(--nt-text);
