@@ -2438,9 +2438,9 @@ input[type="text"]:focus-visible,
 
 .nt-mod-badge {
     display: inline-block;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 14px;
+    padding: 4px 11px;
+    border-radius: 5px;
+    font-size: 15px;
     font-weight: bold;
     font-style: normal;
     flex-shrink: 0;
@@ -2472,13 +2472,17 @@ input[type="text"]:focus-visible,
 .nt-mod-badge.disabled {
     background-color: var(--nt-panel-elevated);
     color: var(--nt-text);
-    opacity: 0.75;
+    opacity: 0.78;
 }
 
 .nt-mods-small-btn {
-    padding: 6px 12px !important;
-    font-size: 17px !important;
+    min-height: 44px;
+    padding: 10px 18px !important;
+    font-size: 19px !important;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .nt-mods-small-btn.hidden {
@@ -2486,9 +2490,13 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mods-icon-btn {
-    padding: 6px 10px !important;
-    font-size: 17px !important;
-    min-width: 34px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 14px !important;
+    font-size: 20px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .nt-mods-adapt-btn {
@@ -2509,8 +2517,12 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mods-primary {
-    padding: 8px 18px !important;
-    font-size: 20px !important;
+    min-height: 46px;
+    padding: 10px 22px !important;
+    font-size: 21px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .nt-mods-primary::after,
@@ -2529,9 +2541,9 @@ input[type="text"]:focus-visible,
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-    padding: 10px 16px;
+    padding: 14px 20px;
     background-color: var(--nt-panel);
     box-shadow: inset 0 1px 0 var(--nt-subtle-border);
 }
@@ -2540,23 +2552,44 @@ input[type="text"]:focus-visible,
 .nt-mods-footer-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
     flex-wrap: wrap;
 }
 
 .nt-mods-modal.nt-mods-two-col {
-    width: min(920px, 95vw);
-    max-height: 88vh;
+    width: min(96vw, 1280px);
+    height: min(90vh, 820px);
+    max-height: 92vh;
+}
+
+.nt-mods-modal.nt-mods-two-col > .nt-mods-header {
+    padding: 16px 22px;
+}
+
+.nt-mods-modal.nt-mods-two-col > .nt-mods-header h2 {
+    font-size: 30px;
+}
+
+.nt-mods-modal.nt-mods-two-col > .nt-mods-body {
+    padding: 18px 22px;
+    gap: 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .nt-mods-columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    min-height: 280px;
+    gap: 18px;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 720px) {
+    .nt-mods-modal.nt-mods-two-col {
+        height: 92vh;
+    }
     .nt-mods-columns {
         grid-template-columns: 1fr;
     }
@@ -2567,42 +2600,43 @@ input[type="text"]:focus-visible,
     flex-direction: column;
     background-color: var(--nt-bg);
     border: 1px solid var(--nt-subtle-border);
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
-    min-height: 240px;
-    max-height: 46vh;
+    min-height: 0;
+    height: 100%;
 }
 
 .nt-mods-col-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px;
+    padding: 12px 16px;
     background-color: var(--nt-panel);
     border-bottom: 1px solid var(--nt-subtle-border);
-    font-size: 18px;
+    font-size: 22px;
     color: var(--nt-accent-text);
-    letter-spacing: 0.3px;
+    letter-spacing: 0.4px;
+    flex-shrink: 0;
 }
 
 .nt-mods-col-count {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 24px;
-    padding: 1px 7px;
+    min-width: 28px;
+    padding: 2px 10px;
     border-radius: 999px;
     background-color: var(--nt-accent-surface);
     color: var(--nt-accent-text);
-    font-size: 14px;
+    font-size: 16px;
     font-style: normal;
 }
 
 .nt-mods-col-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 8px;
+    gap: 12px;
+    padding: 12px;
     overflow-y: auto;
     flex: 1 1 auto;
 }
@@ -2610,9 +2644,9 @@ input[type="text"]:focus-visible,
 .nt-mod-card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 9px 10px;
-    border-radius: 7px;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 9px;
     background-color: var(--nt-panel);
     border: 1px solid var(--nt-subtle-border);
     cursor: pointer;
@@ -2631,20 +2665,20 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mod-card.is-available:not(.selected) {
-    opacity: 0.88;
+    opacity: 0.9;
 }
 
 .nt-mod-card-top {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
     min-width: 0;
 }
 
 .nt-mod-card-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 6px;
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
     flex-shrink: 0;
     background-color: var(--nt-accent-surface);
     border: 1px solid var(--nt-accent-border);
@@ -2652,7 +2686,7 @@ input[type="text"]:focus-visible,
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
+    font-size: 22px;
     font-weight: bold;
     font-style: normal;
     overflow: hidden;
@@ -2668,7 +2702,7 @@ input[type="text"]:focus-visible,
 .nt-mod-card-info {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 5px;
     min-width: 0;
     flex: 1 1 auto;
 }
@@ -2676,12 +2710,12 @@ input[type="text"]:focus-visible,
 .nt-mod-card-name-row {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
 }
 
 .nt-mod-card-name {
-    font-size: 19px;
+    font-size: 22px;
     color: var(--nt-text);
     white-space: nowrap;
     overflow: hidden;
@@ -2689,9 +2723,9 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mod-card-ver {
-    font-size: 14px;
+    font-size: 16px;
     color: var(--nt-text);
-    opacity: 0.72;
+    opacity: 0.74;
     font-style: normal;
     flex-shrink: 0;
 }
@@ -2700,14 +2734,14 @@ input[type="text"]:focus-visible,
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
 }
 
 .nt-mod-card-author {
-    font-size: 14px;
+    font-size: 16px;
     color: var(--nt-text);
-    opacity: 0.78;
+    opacity: 0.8;
     font-style: normal;
     white-space: nowrap;
     overflow: hidden;
@@ -2715,11 +2749,11 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mod-card-info-btn {
-    width: 30px;
-    height: 30px;
-    min-width: 30px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
     padding: 0 !important;
-    font-size: 17px !important;
+    font-size: 20px !important;
     font-style: normal;
     display: inline-flex;
     align-items: center;
@@ -2733,17 +2767,17 @@ input[type="text"]:focus-visible,
 }
 
 .nt-mod-card-details {
-    padding-top: 8px;
+    padding-top: 10px;
     border-top: 1px solid var(--nt-subtle-border);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .nt-mod-detail-meta {
-    font-size: 13px;
+    font-size: 15px;
     color: var(--nt-text);
-    opacity: 0.82;
+    opacity: 0.86;
     font-style: normal;
     word-break: break-all;
 }
@@ -2751,14 +2785,14 @@ input[type="text"]:focus-visible,
 .nt-mod-detail-diags {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
 }
 
 .nt-mod-detail-diag {
-    font-size: 13px;
+    font-size: 15px;
     font-style: normal;
-    padding: 4px 8px;
-    border-radius: 4px;
+    padding: 6px 10px;
+    border-radius: 5px;
     background-color: rgba(245, 158, 11, 0.14);
     color: #f59e0b;
 }
@@ -2772,38 +2806,45 @@ input[type="text"]:focus-visible,
 .nt-mod-detail-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 10px;
+    margin-top: 2px;
 }
 
 .nt-add-mod-modal {
-    width: min(520px, 94vw);
+    width: min(600px, 94vw);
 }
 
 .nt-add-mod-body {
-    padding: 14px 16px 16px 16px;
+    padding: 18px 22px 20px 22px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     text-align: left;
 }
 
 .nt-add-mod-field {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     flex: 1 1 auto;
 }
 
 .nt-add-mod-field label {
-    font-size: 16px;
+    font-size: 18px;
     color: var(--nt-accent-text);
     font-style: normal;
+}
+
+.nt-add-mod-field .nt-mods-url-input {
+    min-height: 44px;
+    font-size: 17px;
+    padding: 8px 12px;
 }
 
 .nt-add-mod-row {
     display: flex;
     align-items: flex-end;
-    gap: 12px;
+    gap: 14px;
     flex-wrap: wrap;
 }
 
@@ -2812,7 +2853,7 @@ input[type="text"]:focus-visible,
 }
 
 .nt-add-auto-btn {
-    min-width: 72px;
+    min-width: 84px;
 }
 
 .nt-add-auto-btn.is-on {
@@ -2830,12 +2871,12 @@ input[type="text"]:focus-visible,
 }
 
 .nt-add-mod-warn {
-    padding: 8px 10px;
-    border-radius: 6px;
+    padding: 10px 12px;
+    border-radius: 7px;
     background-color: rgba(245, 158, 11, 0.14);
     border: 1px solid rgba(245, 158, 11, 0.35);
     color: #f59e0b;
-    font-size: 15px;
+    font-size: 16px;
     font-style: normal;
 }
 

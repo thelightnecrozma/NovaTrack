@@ -900,14 +900,43 @@
                 transformed += `\nreturn typeof ${targetVar} !== 'undefined' ? ${targetVar} : null;`;
             }
 
+            const NativeMO = typeof MutationObserver === "function" ? MutationObserver : null;
+            const SafeMutationObserver = NativeMO
+                ? class SafeMutationObserver extends NativeMO {
+                      observe(target, options) {
+                          if (typeof Node !== "undefined" && target instanceof Node) {
+                              return super.observe(target, options);
+                          }
+                          // Guard against null/unmounted HUD targets during mod init: defer cleanly to #ui or document.body
+                          const attachFallback = () => {
+                              const fallback =
+                                  (typeof document !== "undefined" &&
+                                      (document.getElementById("ui") || document.body || document.documentElement)) ||
+                                  null;
+                              if (fallback && typeof Node !== "undefined" && fallback instanceof Node) {
+                                  try {
+                                      super.observe(fallback, options || { childList: true, subtree: true });
+                                  } catch {}
+                              }
+                          };
+                          if (typeof document !== "undefined" && document.readyState === "loading") {
+                              document.addEventListener("DOMContentLoaded", attachFallback, { once: true });
+                          } else {
+                              attachFallback();
+                          }
+                      }
+                  }
+                : undefined;
+
             const factory = new Function(
                 "PolyMod",
                 "MixinType",
                 "SettingType",
                 "polyModLoader",
+                "MutationObserver",
                 `"use strict";\nreturn (function () {\n${transformed}\n})();`
             );
-            const result = factory(PolyMod, MixinType, SettingType, this);
+            const result = factory(PolyMod, MixinType, SettingType, this, SafeMutationObserver);
             if (typeof result === "function") return new result();
             if (result && typeof result === "object") return result;
             return null;
@@ -1088,7 +1117,7 @@
             const start = () => {
                 this._renderModSettingsSection();
                 const target = document.getElementById("ui") || document.body;
-                if (!target) return;
+                if (!target || (typeof Node !== "undefined" && !(target instanceof Node))) return;
                 const obs = new MutationObserver(() => {
                     try {
                         this._renderModSettingsSection();

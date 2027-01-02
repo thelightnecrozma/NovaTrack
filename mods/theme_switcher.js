@@ -502,8 +502,17 @@
 
     const CHANGELOG = [
         {
-            version: "v1.5.10",
+            version: "v1.5.11",
             latest: true,
+            items: [
+                "Fixed 'Can't find variable: ADAPT_ENDPOINT' ReferenceError when clicking AI Adapt or Re-run AI Adapt in the Mods Manager.",
+                "Added a Node-guarded MutationObserver wrapper for loaded/adapted mods and updated the AI Adapt prompt so unmounted HUD targets during init never throw 'MutationObserver.observe must be an instance of Node'.",
+                "Expanded the Mods Manager modal, columns, mod cards, icons, badges, '?' info button, and bottom action bar buttons with generous padding and 44px+ iPad-friendly tap targets.",
+            ],
+        },
+        {
+            version: "v1.5.10",
+            latest: false,
             items: [
                 "Exposed globalThis.ActivePolyModLoader with persisted registerSettingCategory, registerSetting (including SettingType.CUSTOM option buttons), and getSetting(id) default fallbacks for PolyModLoader UI mods.",
                 "Fixed MixinType.REPLACEBETWEEN when tokenStart === tokenEnd (e.g. 'Math.trunc(t)') so single-token replacements match cleanly.",

@@ -893,7 +893,7 @@
             setStatus(`Sending "${mod.name}" to AI Adapt...`, false);
 
             try {
-                const res = await fetch(ADAPT_ENDPOINT, {
+                const res = await fetch(ADAPT_MOD_ENDPOINT, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
