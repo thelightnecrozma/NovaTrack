@@ -1,0 +1,6 @@
+name = "novatrack-car-design"
+main = "worker.js"
+compatibility_date = "2027-01-01"
+
+[ai]
+binding = "AI"
